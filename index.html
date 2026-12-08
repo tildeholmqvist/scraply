@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scraply – your life, edited</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Anton&family=Archivo:wght@400;600;700&family=Archivo+Black&family=Bebas+Neue&family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&family=Caveat:wght@600&family=Courier+Prime:wght@400;700&family=DM+Serif+Display:ital@0;1&family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Mrs+Saint+Delafield&family=Playfair+Display:ital,wght@1,800&family=Special+Elite&family=Yellowtail&family=Shrikhand&family=Bagel+Fat+One&display=swap">
+<meta name="description" content="Scraply – make scrapbook spreads, cards, postcards and stories from your own photos.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<filter id="diecut" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
+<feMorphology in="SourceAlpha" operator="dilate" radius="7" result="d"/><feGaussianBlur in="d" stdDeviation="1.2" result="db"/><feComponentTransfer in="db" result="dm"><feFuncA type="discrete" tableValues="0 1"/></feComponentTransfer>
+<feMorphology in="dm" operator="dilate" radius="1" result="dl"/><feFlood flood-color="#3a2a2e" flood-opacity=".22"/><feComposite in2="dl" operator="in" result="line"/>
+<feFlood flood-color="#fff"/><feComposite in2="dm" operator="in" result="white"/>
+<feGaussianBlur in="dm" stdDeviation="6" result="sb"/><feOffset in="sb" dx="2" dy="8" result="so"/><feFlood flood-color="#1a0d10" flood-opacity=".34"/><feComposite in2="so" operator="in" result="shadow"/>
+<feMerge><feMergeNode in="shadow"/><feMergeNode in="line"/><feMergeNode in="white"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="diecut-sm" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
+<feMorphology in="SourceAlpha" operator="dilate" radius="3" result="d"/><feGaussianBlur in="d" stdDeviation=".6" result="db"/><feComponentTransfer in="db" result="dm"><feFuncA type="discrete" tableValues="0 1"/></feComponentTransfer>
+<feMorphology in="dm" operator="dilate" radius=".6" result="dl"/><feFlood flood-color="#3a2a2e" flood-opacity=".25"/><feComposite in2="dl" operator="in" result="line"/>
+<feFlood flood-color="#fff"/><feComposite in2="dm" operator="in" result="white"/>
+<feGaussianBlur in="dm" stdDeviation="2.5" result="sb"/><feOffset in="sb" dx="1" dy="3" result="so"/><feFlood flood-color="#1a0d10" flood-opacity=".3"/><feComposite in2="so" operator="in" result="shadow"/>
+<feMerge><feMergeNode in="shadow"/><feMergeNode in="line"/><feMergeNode in="white"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="duo-pink" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".3 .59 .11 0 0 .3 .59 .11 0 0 .3 .59 .11 0 0 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues=".11 1"/><feFuncG type="table" tableValues=".2 .45"/><feFuncB type="table" tableValues=".75 .7"/></feComponentTransfer></filter>
+<filter id="duo-yellow" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".3 .59 .11 0 0 .3 .59 .11 0 0 .3 .59 .11 0 0 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues=".06 1"/><feFuncG type="table" tableValues=".05 .9"/><feFuncB type="table" tableValues=".06 0"/></feComponentTransfer></filter>
+<filter id="duo-blue" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".3 .59 .11 0 0 .3 .59 .11 0 0 .3 .59 .11 0 0 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues=".11 .96"/><feFuncG type="table" tableValues=".2 .94"/><feFuncB type="table" tableValues=".85 .9"/></feComponentTransfer></filter>
+<filter id="duo-red" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".3 .59 .11 0 0 .3 .59 .11 0 0 .3 .59 .11 0 0 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues=".2 1"/><feFuncG type="table" tableValues=".03 .42"/><feFuncB type="table" tableValues=".05 .1"/></feComponentTransfer></filter>
+<filter id="duo-lime" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".3 .59 .11 0 0 .3 .59 .11 0 0 .3 .59 .11 0 0 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues=".05 .78"/><feFuncG type="table" tableValues=".05 .96"/><feFuncB type="table" tableValues=".06 .2"/></feComponentTransfer></filter>
+</defs></svg>
+<nav><a class="logo" href="#">scraply</a><div class="links"><a href="#make">Formats</a><a class="go" href="#studio">Open the studio</a></div></nav>
+<header class="hero" id="hero">
+  <div>
+    <h1 class="word" aria-label="Scraply">
+      <span class="pw" data-d=".6"><span class="L2" aria-hidden="true" style="--i:0;--r:-4deg;--y:4px;--fx:-60vw;--fy:-30vh;font-family:'Bodoni Moda';background-color:#1d3fd8;color:#ffe600">S</span></span>
+      <span class="pw" data-d="-.9"><span class="L2" aria-hidden="true" style="--i:1;--r:3deg;--z:.92em;--fx:-30vw;--fy:60vh;font-family:'Instrument Serif';font-style:italic;background-color:#ffe600;color:#0f0d0e">c</span></span>
+      <span class="pw" data-d=".4"><span class="L2" aria-hidden="true" style="--i:2;--r:-2deg;--y:-8px;--z:.96em;--fx:-10vw;--fy:-70vh;font-family:Anton;background-color:#ff3d8b;color:#fff">R</span></span>
+      <span class="pw" data-d="-.5"><span class="L2" aria-hidden="true" style="--i:3;--r:5deg;--z:.86em;--fx:10vw;--fy:70vh;font-family:'Archivo Black';background-color:#c6f432;color:#0f0d0e">A</span></span>
+      <span class="pw" data-d=".8"><span class="L2" aria-hidden="true" style="--i:4;--r:-5deg;--y:8px;--z:.94em;--fx:30vw;--fy:-65vh;font-family:'Courier Prime';font-weight:700;background-color:#ff6a13;color:#fff">p</span></span>
+      <span class="pw" data-d="-.6"><span class="L2" aria-hidden="true" style="--i:5;--r:2deg;--z:1.05em;--fx:45vw;--fy:55vh;font-family:'Playfair Display';font-style:italic;font-weight:800;background-color:#fff;color:#1d3fd8;outline:1px solid #0f0d0e14">L</span></span>
+      <span class="pw" data-d=".5"><span class="L2" aria-hidden="true" style="--i:6;--r:6deg;--y:-5px;--z:.98em;--fx:70vw;--fy:30vh;font-family:'Bodoni Moda';font-style:italic;background-color:#c9b6ff;color:#B0102A">y</span></span>
+    </h1>
+    <p class="tag">your life, <em>edited.</em></p>
+    <p class="sub">Books, cards, postcards and stories made from your own photos, cut and pasted by hand. Kind of.</p>
+    <div class="ctas"><a class="ghost" href="#make">See the formats</a><a class="cta" href="#studio">Start making →</a></div>
+  </div>
+  <p class="psst">psst, click a letter</p>
+</header>
+<section class="make" id="make">
+  <div class="mh"><h2>What are you <em>making?</em></h2><p>Pick a format, start from a template, then make it entirely yours.</p></div>
+  <div class="fmts">
+    <button class="fm" data-fmt="book"><div class="vis"><div class="mv mb"><div><i style="left:12px;top:16px;width:50px;height:58px;background:#fff;padding:4px 4px 12px;transform:rotate(-6deg);box-shadow:0 2px 4px #0003"><span style="display:block;height:100%;background:linear-gradient(160deg,#f3c7cf,#8c5a63)"></span></i></div><div><i data-stk="disco" style="right:10px;top:10px;width:42px"></i><i style="left:12px;bottom:20px;font:italic 400 24px 'Instrument Serif';color:#B0102A;transform:rotate(-4deg)">the year</i></div></div></div><div class="row"><b>Book</b><span class="sz">two-page spread</span></div><small>For birthdays, trips and the year that was.</small></button>
+    <button class="fm" data-fmt="card"><div class="vis"><div class="mv mc"><i data-stk="lips" style="left:26px;top:40px;width:70px"></i><i style="left:14px;bottom:18px;font:400 26px Yellowtail;color:#fff;text-shadow:0 0 8px #ff4f8b,0 0 18px #ff4f8b">love you</i></div></div><div class="row"><b>Card</b><span class="sz">folded, 5 × 7</span></div><small>A front and an inside to write on.</small></button>
+    <button class="fm" data-fmt="postcard"><div class="vis"><div class="mv mp"><i data-stk="stamp_plane" style="right:14px;top:12px;width:34px"></i><i style="left:14px;top:22px;font:400 28px/1 'Mrs Saint Delafield';color:#1f3f8f;transform:rotate(-6deg)">wish you<br>were here</i></div></div><div class="row"><b>Postcard</b><span class="sz">front &amp; back</span></div><small>A photo on the front, a note on the back.</small></button>
+    <button class="fm" data-fmt="story"><div class="vis"><div class="mv ms"><div><i style="left:14px;top:28px;width:64px;height:76px;background:#fff;padding:5px 5px 16px;transform:rotate(5deg);box-shadow:0 2px 6px #0003"><span style="display:block;height:100%;background:linear-gradient(200deg,#cdd7e3,#3f4a5c)"></span></i><i data-stk="cherries" style="right:8px;top:12px;width:28px"></i><i style="left:8px;bottom:22px;font:400 15px 'Archivo Black';background:#0f0d0e;color:#fff;padding:2px 6px">core memory</i></div></div></div><div class="row"><b>Story</b><span class="sz">9 : 16</span></div><small>For Instagram and TikTok. A photo dump with taste.</small></button>
+  </div>
+</section>
+<section class="studio" id="studio">
+  <div class="shead">
+    <h2>The <em id="fname">book</em> studio</h2>
+    <div class="seg" id="fseg" role="group" aria-label="Format"></div>
+    <div class="tools"><button id="undo" title="Undo (Ctrl+Z)">↶ Undo</button><button id="clear">Clear page</button><button id="newp">New project</button><button id="share">Share link</button><button id="export" class="exp">Export ↓</button></div>
+  </div>
+  <main class="app">
+  <div>
+    <div class="surfs" id="surfs"></div>
+    <div class="wrap" id="wrap">
+      <div class="stage" id="stage">
+        <div id="pages"></div><div class="guide gx" id="gx" hidden></div><div class="guide gy" id="gy" hidden></div>
+        <div class="items" id="items"></div>
+        <div class="hint" id="hint" hidden><span>Drop your photos here</span></div>
+      </div>
+    </div>
+    <div class="bar" id="selbar">
+      <span class="lab" id="sellab">Click anything on the page to edit it.</span>
+      <button data-a="swap" hidden>Replace photo</button><button data-a="cutout" hidden>✂ Cut out person</button><button data-a="edge" hidden>Edge: die-cut</button><button data-a="up">Bring to front</button><button data-a="down">Send to back</button>
+      <button data-a="dup">Duplicate</button><button data-a="shuffle" hidden>Shuffle letters</button><button data-a="del">Delete</button>
+    </div>
+    <input type="file" id="swapf" accept="image/*" hidden>
+  </div>
+  <aside>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-t="tpl">Templates</button>
+      <button role="tab" aria-selected="false" data-t="pics">Photos</button>
+      <button role="tab" aria-selected="false" data-t="stk">Stickers</button>
+      <button role="tab" aria-selected="false" data-t="txt">Text</button>
+      <button role="tab" aria-selected="false" data-t="bg">Paper</button>
+    </div>
+    <div class="panes">
+    <div class="pane" id="p-tpl">
+      <h3>Start from a template</h3><div class="tpl" id="tpls"></div>
+      <p class="note" id="tplnote">A template replaces what's on this format. Undo brings it back.</p>
+    </div>
+    <div class="pane" id="p-pics" hidden>
+      <label class="up"><input type="file" id="file" accept="image/*" multiple><span>Add photos<small>or drag them onto the page, or paste</small></span></label>
+      <h3>Shape &amp; frame</h3><div class="chips" id="frames"></div>
+      <h3>Effect</h3><div class="chips" id="fxs"></div>
+      <button class="add" id="addframe">Add empty frame</button>
+      <p class="note">Drop a photo onto an empty frame to fill it. The frame applies to the selected photo and new ones.</p>
+    </div>
+    <div class="pane" id="p-stk" hidden>
+      <input class="search" id="q" type="search" placeholder="Search: pearls, disco, cherry, tape…">
+      <h3>Edges</h3><div class="chips" id="edges" style="margin-bottom:12px"></div>
+      <h3>Collection</h3><div class="chips" id="cats" style="margin-bottom:12px"></div>
+      <div class="stk" id="stks"></div>
+      <h3>Your own stickers</h3><label class="up sm"><input type="file" id="mystk" accept="image/png,image/webp,image/*" multiple><span>Upload PNG<small>transparent PNGs get a die-cut edge</small></span></label><div class="stk" id="mine" style="margin-top:8px"></div>
+    </div>
+    <div class="pane" id="p-txt" hidden>
+      <h3 id="txth">New text</h3>
+      <textarea id="txt" placeholder="Write here">your life, edited</textarea>
+      <h3>Style</h3><div class="chips" id="tstyles"></div>
+      <h3>Colour</h3><div class="cols" id="tcols"></div>
+      <button class="add" id="addtxt">Add to page</button>
+      <h3>Ready-made words</h3><div class="words" id="words"></div>
+    </div>
+    <div class="pane" id="p-bg" hidden>
+      <h3>Colour palette</h3><div class="pal" id="pals"></div>
+      <div id="bgsets"></div>
+      <h3>Torn scraps</h3><div class="stk" id="papers"></div>
+    </div>
+    </div>
+  </aside>
+  </main>
+</section>
+<div class="ted" id="ted" hidden><textarea id="tedt" rows="2" aria-label="Edit text"></textarea><div class="tedr"><span>Enter = done · Shift+Enter = new line</span><button id="tedok">Done</button></div></div>
+<div class="modal" id="pick" hidden><div class="mbox" role="dialog" aria-label="Add a spread"><button class="mx" id="pmx" aria-label="Close">×</button><h3>Add a <em>spread</em></h3><p class="note" style="margin:-6px 0 14px">Start the new spread blank or from a theme. You can change everything afterwards.</p><div class="pgrid" id="pgrid"></div></div></div>
+<div class="modal" id="exp" hidden><div class="mbox" role="dialog" aria-label="Export"><button class="mx" id="mx" aria-label="Close">×</button><h3>Export your <em id="ename">page</em></h3><div class="prev"><img id="expimg" alt="Preview of your export"></div><p class="note" id="expmsg">Rendering…</p><div class="mrow"><button id="dlpng">Download PNG</button><button id="dlpdf">Download PDF</button><button id="dlall" hidden>All pages as PDF</button></div></div></div>
+<footer><b>scraply</b><span>© 2026 Scraply</span></footer>
+<script src="app.js"></script>
+</body>
+</html>
