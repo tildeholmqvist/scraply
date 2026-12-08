@@ -14,6 +14,9 @@ button:hover{border-color:var(--ink)}
 button:focus-visible,textarea:focus-visible,input:focus-visible,a:focus-visible,label.up:focus-within{outline:2px solid var(--acc);outline-offset:3px}
 button:disabled{opacity:.3;cursor:default}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* Performance: the paper grain is a full-screen mix-blend-mode layer that phones must re-blend on every scroll frame */
+@media (pointer:coarse){body::before{display:none}}
+.offscreen,.offscreen *{animation-play-state:paused!important}
 
 nav{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:20px max(4vw,16px);max-width:1440px;margin:0 auto;font-size:14px;position:relative;z-index:2}
 nav .logo{font:italic 400 24px 'Bodoni Moda',serif;color:var(--ink);text-decoration:none}
@@ -59,7 +62,9 @@ nav .go{border:1px solid var(--ink);padding:9px 18px;border-radius:999px}nav .li
 .mstack.story{border-radius:10px;overflow:hidden}
 .mstack.book{outline:4px solid #2a0b12}
 .mini{position:absolute;left:0;top:0;transform-origin:0 0;transform:scale(var(--k));background:#fff;overflow:hidden;opacity:0;transition:opacity .7s}
-.mini.on{opacity:1}.mini .it{cursor:inherit;pointer-events:none}
+.mini.on{opacity:1}
+.mstack .mini:not(.on){visibility:hidden;transition:opacity .7s,visibility 0s .7s}
+.make{content-visibility:auto;contain-intrinsic-size:auto 1100px}.mini .it{cursor:inherit;pointer-events:none}
 .dots{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:6px}
 .dots i{width:6px;height:6px;border-radius:50%;background:#0f0d0e2e;transition:background .3s}.dots i.on{background:#0f0d0e}
 .tname{position:absolute;left:14px;top:12px;font:italic 400 15px 'Instrument Serif',serif;color:var(--muted);opacity:0;transition:opacity .3s}
@@ -95,7 +100,7 @@ nav .go{border:1px solid var(--ink);padding:9px 18px;border-radius:999px}nav .li
 .stage.book{box-shadow:0 0 0 16px #2a0b12,0 50px 90px -20px #000}
 .stage.story{border-radius:44px;overflow:hidden}
 .pg{position:absolute;top:0;overflow:hidden}
-.items{position:absolute;inset:0;overflow:hidden}
+.items{position:absolute;inset:0;overflow:hidden;z-index:0}
 .gut{position:absolute;top:0;pointer-events:none;z-index:5}
 .gut.dark{background:linear-gradient(90deg,transparent,#0000001c 38%,#00000044 50%,#0000001c 62%,transparent)}
 .gut.fold{background:linear-gradient(90deg,transparent,#00000010 45%,#00000026 50%,#00000008 55%,transparent)}
@@ -154,6 +159,8 @@ aside{background:var(--card);border:1px solid var(--line);border-radius:14px;pad
 .stk button:hover{border-color:#ffffff40;transform:rotate(-3deg)}
 .stk svg{width:100%;height:100%;max-height:50px;overflow:visible}
 #stks button.cut>svg{filter:url(#diecut-sm)}
+.stk img.dct{display:block;max-width:none;pointer-events:none}
+.pal button[aria-pressed=true]{border-color:var(--acc)}
 .search{width:100%;min-height:44px;border-radius:999px;border:1px solid var(--line);background:#ffffff08;padding:0 16px;font-size:16px;margin-bottom:10px}
 textarea{width:100%;min-height:72px;border-radius:10px;border:1px solid var(--line);background:#ffffff08;padding:10px;font-size:16px;resize:vertical}
 .cols{display:flex;gap:6px;flex-wrap:wrap}.cols button{width:28px;min-height:28px;padding:0;border-radius:50%;border:1px solid #ffffff30}
@@ -170,15 +177,70 @@ textarea{width:100%;min-height:72px;border-radius:10px;border:1px solid var(--li
 .words{display:flex;flex-wrap:wrap;gap:6px}
 .words button{min-height:32px;font-size:13px;padding:0 11px;background:var(--soft);border-color:transparent;border-radius:999px}
 
+/* Icons in the tool tabs and the floating toolbar: only shown on phones */
+.tabs .ic{display:none}
+.ic,.ftb svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.grab{display:none}
+.ftb{position:fixed;z-index:45;display:flex;gap:2px;padding:4px;border-radius:999px;background:#1a1719f2;border:1px solid #ffffff22;box-shadow:0 10px 24px #000a;color:#f4eff0}
+.ftb[hidden],.ftb button[hidden]{display:none}
+.ftb button{width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;color:inherit;background:none}
+.ftb button:active{background:#ffffff1f}
+.ftb button[data-a=edge][aria-pressed=true]{color:#ff8fa8}
+.ftb button[data-a=del]{color:#ff8094}
+.ftb svg{width:22px;height:22px}
+@media(min-width:701px){.ftb{display:none!important}}
+
+/* Phones: a full-screen editor. Compact top bar, the canvas fills the rest, an icon bar at the bottom opens a draggable bottom sheet.
+   Items are moved, pinched and rotated with the fingers (no handles); the selected item gets the floating toolbar (.ftb). */
+@media(max-width:700px){
+  .studio{height:100svh;display:flex;flex-direction:column;padding:10px 0 calc(76px + env(safe-area-inset-bottom));overflow:hidden}
+  .shead,.app{width:100%;margin:0}
+  .shead{flex:none;flex-wrap:nowrap;justify-content:flex-start;gap:8px;overflow-x:auto;scrollbar-width:none;padding:0 12px 10px}
+  .shead::-webkit-scrollbar{display:none}
+  .shead h2{display:none}
+  .seg,.tools{flex:none;flex-wrap:nowrap}
+  .seg button{min-height:36px;padding:0 12px;font-size:13px}
+  .tools button{min-height:38px;padding:0 12px;font-size:13px;white-space:nowrap}
+  .app{display:flex;flex-direction:column;align-items:stretch;flex:1;min-height:0;padding:0;gap:0}
+  .app>div:first-child{flex:1;min-height:0;display:flex;flex-direction:column}
+  .surfs{flex:none;padding:0 12px;overflow-x:auto;margin-bottom:8px}.surfs button{flex:none;min-height:34px;font-size:13px}
+  .wrap{flex:1;min-height:0}
+  #selbar{display:none}
+  .stage .it.sel .h{display:none}
+  aside{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:50;max-height:none;padding:0 0 env(safe-area-inset-bottom);border-width:1px 0 0;border-radius:18px 18px 0 0;flex-direction:column-reverse;box-shadow:0 -12px 30px #000a;transform:translateY(110%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+  body.instudio aside{transform:none}
+  .tabs{margin:0;border:0;gap:0}
+  aside.open .tabs{border-top:1px solid var(--line)}
+  .tabs button{min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px 0 4px;border:0;font-size:11px;color:var(--muted)}
+  .tabs .ic{display:block;width:26px;height:26px}
+  .tabs button[aria-selected=true]{color:var(--muted)}
+  aside.open .tabs button[aria-selected=true]{color:var(--ink)}
+  aside.open .tabs button[aria-selected=true] .ic{color:#ff8fa8}
+  .panes{height:var(--sheet,46vh);padding:2px 14px 12px;overscroll-behavior:contain;transition:height .3s cubic-bezier(.2,.8,.2,1)}
+  aside.dragging .panes{transition:none}
+  aside:not(.open) .panes{height:0;padding-top:0;padding-bottom:0}
+  .pane .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-14px;padding-inline:14px}
+  .pane .chips::-webkit-scrollbar{display:none}
+  .pane .chips button{flex:none}
+  .grab{display:block;flex:none;height:30px;touch-action:none;cursor:grab}
+  .grab::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:#ffffff45;margin:13px auto 0}
+  aside:not(.open) .grab{display:none}
+}
+
 footer{max-width:1440px;margin:0 auto;padding:30px max(4vw,16px) 44px;display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:14px}
 footer b{font:italic 400 26px 'Bodoni Moda',serif;color:var(--ink);font-weight:400}
 
 .it{position:absolute;left:0;top:0;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none}
 .it.sel{outline:calc(2px / var(--s)) dashed var(--acc);outline-offset:calc(6px / var(--s))}
-.h{position:absolute;width:30px;height:30px;border-radius:50%;background:var(--acc);border:3px solid #fff;box-shadow:0 2px 6px #0004;display:none;transform:scale(calc(1 / var(--s)))}
+.it.drag{will-change:transform;cursor:grabbing}
+.it.drag .stkc,.it.drag .fr{filter:drop-shadow(0 8px 10px #14111340)!important}
+/* --hz = handle size in stage pixels. On touch screens it is divided by the stage scale so handles stay ~46px on screen */
+.stage{--hz:30px}
+@media(pointer:coarse){.stage{--hz:max(30px,calc(46px / var(--sc,1)))}.it.sel{outline-width:calc(2px / var(--s) / var(--sc,1));outline-offset:calc(6px / var(--s) / var(--sc,1))}}
+.h{position:absolute;width:var(--hz);height:var(--hz);border-radius:50%;background:var(--acc);border:calc(var(--hz) / 10) solid #fff;box-shadow:0 2px 6px #0004;display:none;transform:scale(calc(1 / var(--s)))}
 .it.sel .h{display:block}
-.h.rot{left:50%;top:-52px;margin-left:-15px;cursor:alias}.h.scl{right:-24px;bottom:-24px;cursor:nwse-resize}
-.h.rot::before{content:"";position:absolute;left:50%;top:27px;width:2px;height:24px;background:var(--acc);margin-left:-1px}
+.h.rot{left:50%;top:calc(var(--hz) * -1.75);margin-left:calc(var(--hz) / -2);cursor:alias}.h.scl{right:calc(var(--hz) * -.8);bottom:calc(var(--hz) * -.8);cursor:nwse-resize}
+.h.rot::before{content:"";position:absolute;left:50%;top:calc(var(--hz) * .9);width:calc(var(--hz) / 15);height:calc(var(--hz) * .8);background:var(--acc);margin-left:calc(var(--hz) / -30)}
 .ph{overflow:hidden;background:#f6f2ec;position:relative}
 .fx-bw img{filter:grayscale(1) contrast(1.35)}
 .fx-duopink img{filter:url(#duo-pink) contrast(1.1)}.fx-duoyellow img{filter:url(#duo-yellow) contrast(1.15)}.fx-duoblue img{filter:url(#duo-blue) contrast(1.1)}.fx-duored img{filter:url(#duo-red) contrast(1.15)}.fx-duolime img{filter:url(#duo-lime) contrast(1.15)}
@@ -212,6 +274,8 @@ footer b{font:italic 400 26px 'Bodoni Moda',serif;color:var(--ink);font-weight:4
 .f-rund .ph{border-radius:50%;border:10px solid #fff}
 .pp{filter:drop-shadow(0 6px 8px #0003)}
 .stkc{filter:url(#diecut)}.stkc svg{display:block;overflow:visible}
+/* die-cut sticker from the PNG cache: the image includes the white edge and shadow, so it hangs out by the padding on each side */
+.stkp{position:relative}.stkp img{position:absolute;display:block;max-width:none;pointer-events:none}
 .stkf{filter:drop-shadow(0 4px 5px #0003)}.stkf svg{display:block}
 .tx{white-space:pre;text-align:center;line-height:1}
 .rub{font:400 120px/.88 Anton,sans-serif;color:var(--c);text-transform:uppercase;padding:4px}

@@ -275,6 +275,50 @@ const CUTF=['free','star','blob','arch','cut','circle','wavy'];
 const EDGES={auto:'Auto',cut:'Die-cut',flat:'Flat'};
 const isCut=it=>it.edge!==undefined?!!it.edge:((DB.edge||'auto')==='auto'?!(STK[it.k]&&STK[it.k].flat):DB.edge==='cut');
 
+/* =============== DIE-CUT CACHE =============== */
+// A die-cut sticker is drawn through the SVG filter once, into a PNG (blob URL) that is reused everywhere, so the filter never runs live.
+// Until its PNG is ready a sticker shows with the live filter and carries data-dc; when the PNG is ready every copy is swapped.
+// Keys: 'L:…' = sticker on the page (filter #diecut), 'T:…' = thumbnail in the sticker grid (filter #diecut-sm).
+const DC=new Map(),dcQ=[],DCV={L:{f:'diecut',p:30,R:Math.max(2,Math.min(3,devicePixelRatio||1))},T:{f:'diecut-sm',p:12,R:3}};let dcBusy=false;
+const vbAR=svg=>{const v=((svg.match(/viewBox="([^"]+)"/)||[])[1]||'0 0 1 1').split(/[\s,]+/).map(Number);return v[3]/v[2]};
+const svgBody=svg=>w=>{const h=w*vbAR(svg);return{h,body:svg.replace('<svg ',`<svg width="${w}" height="${h}" overflow="visible" `)}};
+const srcIds=new Map(),srcId=src=>srcIds.get(src)||(srcIds.set(src,'u'+srcIds.size),srcIds.get(src));
+function dcStage(key,w,live,make){const c=DC.get(key);
+  if(c&&c.url)return `<div class="stkp" style="width:${w}px;height:${c.h}px"><img src="${c.url}" alt="" style="left:${-c.p}px;top:${-c.p}px;width:${w+2*c.p}px"></div>`;
+  if(!c)dcJob(key,w,make);
+  return `<div class="stkc"${c&&c.fail?'':` data-dc="${key}"`} style="width:${w}px">${live}</div>`}
+function dcThumb(key,w,live,make){const c=DC.get(key);
+  if(c&&c.url)return `<img class="dct" src="${c.url}" alt="" style="width:${w+2*c.p}px;margin:${-c.p}px">`;
+  if(!c)dcJob(key,w,make);
+  return c&&c.fail?live:live.replace('<svg ',`<svg data-dc="${key}" `)}
+function dcJob(key,w,make){DC.set(key,{});dcQ.push({key,w,make});if(!dcBusy)dcRun()}
+const idle=()=>new Promise(r=>window.requestIdleCallback?requestIdleCallback(r,{timeout:300}):setTimeout(r,16));
+async function dcRun(){dcBusy=true;
+  while(dcQ.length){const j=dcQ.shift(),V=DCV[j.key[0]];
+    try{const {h,body}=await j.make(j.w);DC.set(j.key,{url:await dcRaster(body,j.w,h,V),h,p:V.p})}
+    catch(e){console.warn('Die-cut cache: using the live filter for',j.key,e);DC.set(j.key,{fail:1})}
+    for(const el of document.querySelectorAll(`[data-dc="${j.key}"]`))el.outerHTML=j.key[0]==='T'?dcThumb(j.key,j.w,el.outerHTML.replace(/ data-dc="[^"]*"/,'')):dcStage(j.key,j.w,el.innerHTML);
+    await idle()}
+  dcBusy=false}
+async function dcRaster(body,w,h,{f,p,R}){const W=w+2*p,H=h+2*p,fonts=await fontFaces(body);
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W*R}" height="${H*R}" viewBox="${-p} ${-p} ${W} ${H}"><defs>${fonts?`<style>${fonts}</style>`:''}${document.getElementById(f).outerHTML}</defs><g filter="url(#${f})">${body}</g></svg>`;
+  const img=await loadI('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg));if(fonts)await new Promise(r=>setTimeout(r,80));
+  const c=document.createElement('canvas');c.width=Math.ceil(W*R);c.height=Math.ceil(H*R);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  return URL.createObjectURL(await new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('toBlob failed')),'image/png')))}
+// An SVG drawn as an image can't see the page's web fonts, so stickers with <text> get their Google Fonts embedded as data URLs
+let gfCss=null;const fontURL={};
+const toDataURL=url=>fontURL[url]||(fontURL[url]=fetch(url).then(r=>r.blob()).then(b=>new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(b)})));
+async function fontFaces(body){
+  const fams=new Set();for(const m of body.matchAll(/font-family="([^"]+)"/g))for(const f of m[1].split(','))fams.add(f.trim().replace(/['"]/g,''));
+  if(!fams.size)return '';
+  // the stylesheet <link> has crossorigin, so this fetch can reuse the cached CORS response
+  const css=await(gfCss||(gfCss=fetch(document.querySelector('link[rel=stylesheet][href*="fonts.googleapis"]').href).then(r=>{if(!r.ok)throw new Error('fonts css '+r.status);return r.text()}).catch(e=>{gfCss=null;throw e})));
+  const faces=css.split('/*').map(b=>({sub:b.slice(0,b.indexOf('*/')).trim(),face:b.slice(b.indexOf('@font-face'))})).filter(b=>b.face.startsWith('@font-face'));
+  const out=[];
+  for(const fam of fams){const mine=faces.filter(b=>(b.face.match(/font-family:\s*'([^']+)'/)||[])[1]===fam),use=mine.some(b=>b.sub==='latin')?mine.filter(b=>b.sub==='latin'):mine;
+    for(const b of use){const url=(b.face.match(/url\(([^)]+)\)/)||[])[1];if(url)out.push(b.face.replace(url,await toDataURL(url)))}}
+  return out.join('\n')}
+
 /* =============== TEXT, FRAMES, PALETTES =============== */
 const TSTY={caps:'Elegant caps',foil:'Foil balloon',glit:'Glitter',rx:'Cut-outs: textured',rm:'Cut-outs: mono',rn:'Cut-outs: colour',bod:'Editorial',heavy:'Poster',groovy:'Groovy',bagel:'Bubble',outl:'Outline',cond:'Tall',rub:'Headline',mag:'Magazine',scp:'Script',hand:'Handwriting',mas:'Typewriter',lbl:'Label maker',box:'Box',neon:'Neon',pst:'Post-it',bub:'Sticker',chr:'Chrome',cur:'Curved'};
 const FRAMES={wavy:'Wavy',star:'Starburst',blob:'Blob',arch:'Arch',circle:'Circle',cut:'Die-cut',polaroid:'Polaroid',film:'Film strip',ruta:'Red gingham',rosa:'Pink gingham',vykort:'Postcard',tejp:'Taped',rivet:'Torn',free:'Cut-out',ingen:'None'};
@@ -490,8 +534,12 @@ function commit(){hist.push(JSON.stringify({f:DB.fmt,p:P()}));if(hist.length>60)
 /* =============== RENDER =============== */
 const stage=$('#stage'),itemsEl=$('#items'),wrap=$('#wrap');
 let scale=1;
-function fit(){const d=sdef(),ww=wrap.clientWidth,mh=Math.max(360,innerHeight*.8),pad=DB.fmt==='book'?16:0;scale=Math.min(ww/(d.w+2*pad),mh/(d.h+2*pad));
-  stage.style.width=d.w+'px';stage.style.height=d.h+'px';stage.style.transform=`scale(${scale})`;stage.style.setProperty('--sc',scale);stage.style.left=Math.max(0,(ww-d.w*scale)/2)+'px';stage.style.top=pad*scale+'px';wrap.style.height=(d.h+2*pad)*scale+'px'}
+// Under 700px the studio is a full-screen editor: the canvas fills the space between the top bar and the bottom icon bar
+const aside=$('aside'),narrow=matchMedia('(max-width:700px)');
+function fit(){const d=sdef(),mob=narrow.matches,ww=wrap.clientWidth,pad=DB.fmt==='book'?16:0,mh=mob?Math.max(200,wrap.clientHeight):Math.max(360,innerHeight*.8);scale=Math.min(ww/(d.w+2*pad),mh/(d.h+2*pad));
+  stage.style.width=d.w+'px';stage.style.height=d.h+'px';stage.style.transform=`scale(${scale})`;stage.style.setProperty('--sc',scale);stage.style.left=Math.max(0,(ww-d.w*scale)/2)+'px';
+  if(mob){stage.style.top=Math.max(pad*scale,(mh-d.h*scale)/2)+'px';wrap.style.height=''}else{stage.style.top=pad*scale+'px';wrap.style.height=(d.h+2*pad)*scale+'px'}
+  placeFtb()}
 const wro=new ResizeObserver(fit);wro.observe(wrap);
 const tf=it=>`translate(${it.x}px,${it.y}px) translate(-50%,-50%) rotate(${it.r}deg) scale(${it.s})`;
 const HANDLES='<div class="h rot" data-h="rot"></div><div class="h scl" data-h="scl"></div>';
@@ -500,8 +548,12 @@ function inner(it){
     const img=it.src?`<img src="${it.src}" alt="">`:`<span class="ph0" style="font-size:${Math.min(34,Math.max(20,Math.round(it.w/12)))}px"><span><b class="plus">+</b><br>add photo</span></span>`;
     const clip=it.f==='wavy'?`clip-path:${wavy(it.w,it.h,9,40)};`:it.f==='rivet'?`clip-path:${torn(it.id,2)};`:it.f==='star'?`clip-path:polygon(${burst(11,50,36).split(' ').map(q=>q.split(',').map(v=>v+'%').join(' ')).join(',')});`:it.f==='blob'?`clip-path:polygon(${blobPts(it.id).split(' ').map(q=>q.split(',').map(v=>v+'%').join(' ')).join(',')});`:'';
     return `<div class="fr f-${it.f}${it.edge===false?' noedge':''}"><div class="ph fx-${it.fx||'none'}" style="width:${it.w}px;height:${it.h}px;${clip}">${img}</div></div>`}
-  if(it.t==='sticker'&&it.src)return `<div class="${isCut(it)?'stkc':'stkf'}" style="width:${it.w||220}px"><img src="${it.src}" alt="" style="width:100%;display:block;pointer-events:none"></div>`;
-  if(it.t==='sticker'){const k=STK[it.k]||STK.star_red;return `<div class="${isCut(it)?'stkc':'stkf'}" style="width:${k.w}px">${k.svg}</div>`}
+  if(it.t==='sticker'&&it.src){const w=it.w||220,src=it.src,live=`<img src="${src}" alt="" style="width:100%;display:block;pointer-events:none">`;
+    if(!isCut(it))return `<div class="stkf" style="width:${w}px">${live}</div>`;
+    return dcStage(`L:${srcId(src)}:${w}`,w,live,async w=>{const i=await loadI(src),h=w*i.naturalHeight/i.naturalWidth;return{h,body:`<image href="${src}" width="${w}" height="${h}" preserveAspectRatio="none"/>`}})}
+  if(it.t==='sticker'){const k=STK[it.k]?it.k:'star_red',s=STK[k];
+    if(!isCut(it))return `<div class="stkf" style="width:${s.w}px">${s.svg}</div>`;
+    return dcStage(`L:${k}:${s.w}`,s.w,s.svg,svgBody(s.svg))}
   if(it.t==='paper'){const clip=it.sh==='blob'?`polygon(${blobPts(it.id,48,50,50,45,4,3).split(' ').map(q=>q.split(',').map(v=>v+'%').join(' ')).join(',')})`:it.sh==='wavy'?wavy(it.w,it.h):torn(it.id*7+1);
     return `<div class="pp"><div style="width:${it.w}px;height:${it.h}px;background:${(BG[it.k]||BG.white)[1]};clip-path:${clip}"></div></div>`}
   const c=it.c||'#C4122F';
@@ -527,25 +579,34 @@ function pagesHTML(d,s){let h='';
 function renderPages(){$('#pages').innerHTML=pagesHTML(sdef(),surf())}
 function miniHTML(fmt,ti){const d=FMT[fmt].s[0],P2=build(fmt,ti),s=P2.surf[d.k];
   return `<div class="mini ${fmt}" style="width:${d.w}px;height:${d.h}px">${pagesHTML(d,s)}${[...s.items].sort((a,b)=>a.z-b.z).map(it=>`<div class="it" style="transform:${tf(it)};--s:${it.s}">${inner(it)}</div>`).join('')}</div>`}
+const itemHTML=it=>`<div class="it${it.id===sel?' sel':''}" data-id="${it.id}" style="transform:${tf(it)};--s:${it.s};z-index:${it.z}">${inner(it)}${HANDLES}</div>`;
+const elOf=it=>itemsEl.querySelector(`[data-id="${it.id}"]`);
+function renderItems(){itemsEl.innerHTML=[...surf().items].sort((a,b)=>a.z-b.z).map(itemHTML).join('')}
+/* Small changes touch only the item that changed. render() rebuilds everything and is kept for format, spread, template, palette and undo. */
+function updItem(it){const el=elOf(it);if(!el)return renderItems();el.style.transform=tf(it);el.style.setProperty('--s',it.s);el.style.zIndex=it.z;el.innerHTML=inner(it)+HANDLES}
+function addEl(it){itemsEl.insertAdjacentHTML('beforeend',itemHTML(it))}
+function restack(){for(const it of surf().items){const el=elOf(it);if(el)el.style.zIndex=it.z}}
 function render(){
   stage.className='stage '+DB.fmt;
-  renderPages();
-  itemsEl.innerHTML=[...surf().items].sort((a,b)=>a.z-b.z).map(it=>`<div class="it${it.id===sel?' sel':''}" data-id="${it.id}" style="transform:${tf(it)};--s:${it.s}">${inner(it)}${HANDLES}</div>`).join('');
+  renderPages();renderItems();
   $('#fname').textContent=FMT[DB.fmt].n;
   $('#fseg').innerHTML=Object.keys(FMT).map(f=>`<button data-fm="${f}" aria-pressed="${f===DB.fmt}">${f[0].toUpperCase()+f.slice(1)}</button>`).join('');
   const ss=FMT[DB.fmt].s;$('#surfs').innerHTML=DB.fmt==='book'?order().map((k,i)=>`<button data-sf="${k}" aria-pressed="${k===sdef().k}">Spread ${i+1}</button>`).join('')+`<button class="add2" data-addsp="1">+ Add spread</button>`+(order().length>1?`<button data-delsp="1">Delete spread</button>`:''):ss.length>1?ss.map(s=>`<button data-sf="${s.k}" aria-pressed="${s.k===sdef().k}">${s.l}</button>`).join(''):'';
-  $('#tplnote').textContent=DB.fmt==='book'?'In a book, a template fills the spread you are on. Add more spreads with “+ Add spread”.':'A template replaces what’s on this format. Undo brings it back.';
-  $('#tpls').innerHTML=TPL[DB.fmt].map((t,i)=>`<button data-tp="${i}" style="background:${t.sw};${t.dark?'color:#fff':''}">${t.n}<small>${FMT[DB.fmt].s.map(s=>s.l).join(' + ')}</small></button>`).join('');
   fit();syncUI();save();
 }
 
 /* =============== INTERACTION =============== */
 let op=null;
-const pt=e=>{const b=stage.getBoundingClientRect();return{x:(e.clientX-b.left)/scale,y:(e.clientY-b.top)/scale}};
+const pt=(e,b=stage.getBoundingClientRect())=>({x:(e.clientX-b.left)/scale,y:(e.clientY-b.top)/scale});
 const ptrs=new Map();let gest=null;
+// While an item moves it gets .drag: will-change:transform, and the heavy SVG die-cut filter is swapped for a plain drop-shadow (see style.css)
+const lift=el=>el&&el.classList.add('drag'),drop=el=>el&&el.classList.remove('drag');
 stage.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,pt(e));
-  if(ptrs.size===2&&sel){const it=get(sel);if(!it)return;const [a,b]=[...ptrs.values()];if(op&&!op.moved)hist.pop();op=null;commit();
-    gest={it,el:itemsEl.querySelector(`[data-id="${it.id}"]`),d0:Math.hypot(b.x-a.x,b.y-a.y)||1,a0:Math.atan2(b.y-a.y,b.x-a.x),s0:it.s,r0:it.r};e.stopPropagation();e.preventDefault()}},true);
+  // two fingers: pinch, rotate and move the selected item, or the item under the second finger if nothing is selected
+  if(ptrs.size===2){const hit=e.target.closest&&e.target.closest('.it'),it=sel?get(sel):hit&&get(+hit.dataset.id);if(!it)return;
+    const [a,b]=[...ptrs.values()];if(op){if(!op.moved)hist.pop();drop(op.el)}op=null;if(sel!==it.id)select(it.id);commit();
+    gest={it,el:elOf(it),d0:Math.hypot(b.x-a.x,b.y-a.y)||1,a0:Math.atan2(b.y-a.y,b.x-a.x),s0:it.s,r0:it.r,x0:it.x,y0:it.y,mx:(a.x+b.x)/2,my:(a.y+b.y)/2};
+    lift(gest.el);placeFtb();e.stopPropagation();e.preventDefault()}},true);
 itemsEl.addEventListener('pointerdown',e=>{
   const el=e.target.closest('.it');if(!el){select(null);return}
   const it=get(+el.dataset.id);if(sel!==it.id)select(it.id);
@@ -553,59 +614,125 @@ itemsEl.addEventListener('pointerdown',e=>{
   op={it,el,h:e.target.dataset.h,p,ox:it.x,oy:it.y,r0:it.r,s0:it.s,a0:Math.atan2(p.y-it.y,p.x-it.x),d0:Math.hypot(p.x-it.x,p.y-it.y)||1,moved:false};
   el.setPointerCapture(e.pointerId);e.preventDefault();
 });
+// pointermove only stores the latest events; the work runs at most once per frame in flush()
+let pend=null,raf=0;const rawp=new Map();
 window.addEventListener('pointermove',e=>{
-  if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,pt(e));
+  if(ptrs.has(e.pointerId))rawp.set(e.pointerId,e);
+  if(!gest&&!op)return;
+  pend=e;if(!raf)raf=requestAnimationFrame(flush);
+});
+function flush(){
+  if(raf){cancelAnimationFrame(raf);raf=0}
+  const e=pend;pend=null;if(!e)return;
+  const sb=stage.getBoundingClientRect();
+  for(const [id,ev] of rawp)if(ptrs.has(id))ptrs.set(id,pt(ev,sb));rawp.clear();
   if(gest&&ptrs.size>=2){const [a,b]=[...ptrs.values()],g=gest;g.it.s=Math.min(8,Math.max(.12,g.s0*Math.hypot(b.x-a.x,b.y-a.y)/g.d0));g.it.r=+(g.r0+(Math.atan2(b.y-a.y,b.x-a.x)-g.a0)*180/Math.PI).toFixed(1);
+    g.it.x=Math.round(g.x0+(a.x+b.x)/2-g.mx);g.it.y=Math.round(g.y0+(a.y+b.y)/2-g.my);
     if(g.el){g.el.style.setProperty('--s',g.it.s);g.el.style.transform=tf(g.it)}return}
-  if(!op)return;const p=pt(e),it=op.it,d=sdef();op.moved=true;
+  if(!op)return;const p=pt(e,sb),it=op.it,d=sdef();if(!op.moved){op.moved=true;lift(op.el);placeFtb()}
   if(op.h==='rot'){let r=op.r0+(Math.atan2(p.y-it.y,p.x-it.x)-op.a0)*180/Math.PI;if(!e.shiftKey){const m=((r%90)+90)%90;if(m<4)r-=m;else if(m>86)r+=90-m}it.r=+r.toFixed(1)}
   else if(op.h==='scl'){it.s=Math.min(8,Math.max(.12,op.s0*Math.hypot(p.x-it.x,p.y-it.y)/op.d0));op.el.style.setProperty('--s',it.s)}
   else{it.x=Math.round(Math.min(d.w+60,Math.max(-60,op.ox+p.x-op.p.x)));it.y=Math.round(Math.min(d.h+60,Math.max(-60,op.oy+p.y-op.p.y)));snap(it,d,e.altKey)}
   op.el.style.transform=tf(it);
-});
+}
 function snap(it,d,off){const gx=$('#gx'),gy=$('#gy');gx.hidden=gy.hidden=true;if(off)return;const t=8/scale;
   const xs=[d.w/2,...(d.sp===2?[d.w/4,d.w*3/4]:[])],ys=[d.h/2];for(const o of surf().items)if(o!==it){xs.push(o.x);ys.push(o.y)}
   let bx=null,by=null;for(const x of xs)if(Math.abs(it.x-x)<t&&(bx===null||Math.abs(it.x-x)<Math.abs(it.x-bx)))bx=x;for(const y of ys)if(Math.abs(it.y-y)<t&&(by===null||Math.abs(it.y-y)<Math.abs(it.y-by)))by=y;
   if(bx!==null){it.x=Math.round(bx);gx.style.left=bx+'px';gx.hidden=false}if(by!==null){it.y=Math.round(by);gy.style.top=by+'px';gy.hidden=false}}
-const endPtr=e=>{ptrs.delete(e.pointerId);if(gest&&ptrs.size<2){gest=null;save()}};
-window.addEventListener('pointercancel',endPtr);
-window.addEventListener('pointerup',e=>{endPtr(e);$('#gx').hidden=$('#gy').hidden=true;if(!op)return;if(!op.moved){hist.pop();if(op.it.t==='photo'&&!op.it.src&&!op.h)$('#swapf').click();if(op.it.t==='text'&&!op.h)openTed(op.it,op.el)}else save();op=null});
+const endPtr=e=>{ptrs.delete(e.pointerId);rawp.delete(e.pointerId);if(gest&&ptrs.size<2){drop(gest.el);gest=null;save();placeFtb()}};
+function endOp(e,cancel){flush();endPtr(e);$('#gx').hidden=$('#gy').hidden=true;if(!op)return;const o=op;op=null;drop(o.el);
+  if(!o.moved){hist.pop();if(cancel)return;if(o.it.t==='photo'&&!o.it.src&&!o.h)$('#swapf').click();if(o.it.t==='text'&&!o.h)openTed(o.it,o.el)}else save();placeFtb()}
+window.addEventListener('pointerup',e=>endOp(e,false));
+window.addEventListener('pointercancel',e=>endOp(e,true));
 function select(id){sel=id;for(const el of itemsEl.children)el.classList.toggle('sel',+el.dataset.id===id);syncUI()}
 const NAMES={photo:'Photo',sticker:'Sticker',paper:'Paper scrap',text:'Text'};
 function syncUI(){
   const it=sel&&get(sel);
   for(const b of $$('#selbar button'))b.disabled=!it;
-  $('#selbar [data-a=shuffle]').hidden=!(it&&it.st==='rn');
-  $('#selbar [data-a=swap]').hidden=!(it&&it.t==='photo');if(it&&it.t==='photo')$('#selbar [data-a=swap]').textContent=it.src?'Replace photo':'Add photo';
-  $('#selbar [data-a=cutout]').hidden=!(it&&it.t==='photo'&&it.src);
-  const eb=$('#selbar [data-a=edge]'),pc=it&&it.t==='photo'&&CUTF.includes(it.f);eb.hidden=!(it&&(it.t==='sticker'||pc));if(it)eb.textContent='Edge: '+((it.t==='photo'?it.edge!==false:isCut(it))?'die-cut':'flat');
+  const pc=it&&it.t==='photo'&&CUTF.includes(it.f),cut=it&&(it.t==='photo'?it.edge!==false:isCut(it));
+  // the same actions live in the desktop bar (#selbar) and the floating phone toolbar (#ftb)
+  for(const bar of ['#selbar','#ftb']){
+    $(bar+' [data-a=shuffle]').hidden=!(it&&it.st==='rn');
+    $(bar+' [data-a=swap]').hidden=!(it&&it.t==='photo');
+    $(bar+' [data-a=cutout]').hidden=!(it&&it.t==='photo'&&it.src);
+    $(bar+' [data-a=edge]').hidden=!(it&&(it.t==='sticker'||pc))}
+  if(it&&it.t==='photo'){$('#selbar [data-a=swap]').textContent=it.src?'Replace photo':'Add photo';$('#ftb [data-a=swap]').setAttribute('aria-label',it.src?'Replace photo':'Add photo')}
+  if(it){$('#selbar [data-a=edge]').textContent='Edge: '+(cut?'die-cut':'flat');const fe=$('#ftb [data-a=edge]');fe.setAttribute('aria-pressed',!!cut);fe.setAttribute('aria-label','Die-cut edge: '+(cut?'on':'off'))}
   $('#sellab').textContent=it?`${NAMES[it.t]} selected. Drag the dot above to rotate, the corner to resize.`:'Click anything on the page to edit it. Click a text to rewrite it.';
   if(it&&it.t==='photo'){frame=it.f;fx=it.fx||'none'}
   if(it&&it.t==='text'){tsty=it.st;if(it.c)tcol=it.c;$('#txt').value=it.txt;$('#txth').textContent='Selected text';$('#addtxt').textContent='Add as new text'}
   else{$('#txth').textContent='New text';$('#addtxt').textContent='Add to page'}
-  paint();
+  refreshPane();placeFtb();
 }
-function paint(){
-  $('#fxs').innerHTML=Object.entries(FX).map(([k,n])=>`<button data-fx="${k}" aria-pressed="${k===fx}">${n}</button>`).join('');
-  $('#frames').innerHTML=Object.entries(FRAMES).map(([k,n])=>`<button data-f="${k}" aria-pressed="${k===frame}">${n}</button>`).join('');
-  $('#tstyles').innerHTML=Object.entries(TSTY).map(([k,n])=>`<button data-s="${k}" aria-pressed="${k===tsty}">${n}</button>`).join('');
-  const cols=[...new Set([...PALS[DB.pal].c,...BASECOLS])];
-  $('#tcols').innerHTML=cols.map(c=>`<button data-c="${c}" aria-label="Colour ${c}" aria-pressed="${c===tcol}" style="background:${c}"></button>`).join('');
-  $('#pals').innerHTML=Object.entries(PALS).map(([k,p])=>`<button data-pal="${k}" aria-pressed="${k===DB.pal}" style="${k===DB.pal?'border-color:var(--acc)':''}"><span>${p.c.slice(0,4).map(c=>`<i style="background:${c}"></i>`).join('')}</span>${p.n}</button>`).join('');
-  const d=sdef(),s=surf();
-  $('#bgsets').innerHTML=(d.sp===2?[['Left page',0],['Right page',1]]:[['Background',0]]).map(([l,i])=>`<h3>${l}</h3><div class="sw">${Object.entries(BG).map(([k,b])=>`<button data-bg="${k}" data-side="${i}" title="${b[0]}" aria-label="${b[0]}" aria-pressed="${s.bg[i]===k}" style="background:${b[1]}"></button>`).join('')}</div>`).join('');
-}
+/* Phones: a floating toolbar above the selected item (below it when there's no room). Hidden while you move it. */
+const ftb=$('#ftb');let ftbRaf=0;
+function placeFtb(){const it=sel&&get(sel),el=it&&elOf(it);
+  if(!narrow.matches||!el||gest||(op&&op.moved)||tedIt||!document.body.classList.contains('instudio')){ftb.hidden=true;return}
+  ftb.hidden=false;const r=el.getBoundingClientRect(),w=ftb.offsetWidth,h=ftb.offsetHeight,bottom=innerHeight-$('.tabs').offsetHeight-12;
+  let top=r.top-h-14;if(top<8)top=r.bottom+14;top=Math.max(8,Math.min(top,bottom-h));
+  ftb.style.left=Math.round(Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2)))+'px';ftb.style.top=Math.round(top)+'px'}
+addEventListener('scroll',()=>{if(sel&&!ftbRaf)ftbRaf=requestAnimationFrame(()=>{ftbRaf=0;placeFtb()})},{passive:true});
+/* Tool panes are built only when their tab is open, and rebuilt only when what they show has changed (memo key).
+   Selection changes only flip aria-pressed. */
+const memo={};
+const once=(slot,key,fn)=>{if(memo[slot]!==key){memo[slot]=key;fn()}};
+const press=(sel,k,v)=>{for(const b of $$(sel+' button'))b.setAttribute('aria-pressed',b.dataset[k]===v)};
+const PANE={
+  tpl(){once('tpl',DB.fmt,()=>{
+    $('#tplnote').textContent=DB.fmt==='book'?'In a book, a template fills the spread you are on. Add more spreads with “+ Add spread”.':'A template replaces what’s on this format. Undo brings it back.';
+    $('#tpls').innerHTML=TPL[DB.fmt].map((t,i)=>`<button data-tp="${i}" style="background:${t.sw};${t.dark?'color:#fff':''}">${t.n}<small>${FMT[DB.fmt].s.map(s=>s.l).join(' + ')}</small></button>`).join('')})},
+  pics(){once('pics',1,()=>{
+    $('#frames').innerHTML=Object.entries(FRAMES).map(([k,n])=>`<button data-f="${k}">${n}</button>`).join('');
+    $('#fxs').innerHTML=Object.entries(FX).map(([k,n])=>`<button data-fx="${k}">${n}</button>`).join('')});
+    press('#frames','f',frame);press('#fxs','fx',fx)},
+  stk(){once('stk',[cat,$('#q').value,DB.edge].join('|'),paintStickers);once('mine',DB.mine||0,paintMine)},
+  txt(){once('txt',1,()=>{
+    $('#tstyles').innerHTML=Object.entries(TSTY).map(([k,n])=>`<button data-s="${k}">${n}</button>`).join('');
+    $('#words').innerHTML=WORDS.map(([w,s],i)=>`<button data-w="${i}">${esc(w)}</button>`).join('')});
+    once('tcols',DB.pal,()=>{$('#tcols').innerHTML=[...new Set([...PALS[DB.pal].c,...BASECOLS])].map(c=>`<button data-c="${c}" aria-label="Colour ${c}" style="background:${c}"></button>`).join('')});
+    press('#tstyles','s',tsty);press('#tcols','c',tcol)},
+  bg(){once('pals',1,()=>{$('#pals').innerHTML=Object.entries(PALS).map(([k,p])=>`<button data-pal="${k}"><span>${p.c.slice(0,4).map(c=>`<i style="background:${c}"></i>`).join('')}</span>${p.n}</button>`).join('')});
+    press('#pals','pal',DB.pal);
+    const d=sdef(),s=surf();
+    once('bgsets',d.sp,()=>{$('#bgsets').innerHTML=(d.sp===2?[['Left page',0],['Right page',1]]:[['Background',0]]).map(([l,i])=>`<h3>${l}</h3><div class="sw">${Object.entries(BG).map(([k,b])=>`<button data-bg="${k}" data-side="${i}" title="${b[0]}" aria-label="${b[0]}" style="background:${b[1]}"></button>`).join('')}</div>`).join('')});
+    for(const b of $$('#bgsets button'))b.setAttribute('aria-pressed',s.bg[+b.dataset.side]===b.dataset.bg);
+    once('papers',1,()=>{$('#papers').innerHTML=PAPERS.map((k,i)=>`<button data-pap="${k}" aria-label="${BG[k][0]}" title="${BG[k][0]}"><div style="width:100%;height:46px;background:${BG[k][1]};clip-path:${torn(i*31+3,6)}"></div></button>`).join('')})}
+};
+function refreshPane(){if(narrow.matches&&!aside.classList.contains('open'))return;PANE[$('[role=tab][aria-selected=true]').dataset.t]()}
 function paintStickers(){
-  const q=$('#q').value.trim().toLowerCase();
-  $('#edges').innerHTML=Object.entries(EDGES).map(([k,n])=>`<button data-edge="${k}" aria-pressed="${k===(DB.edge||'auto')}">${n}</button>`).join('');
+  const q=$('#q').value.trim().toLowerCase(),edge=DB.edge||'auto';
+  $('#edges').innerHTML=Object.entries(EDGES).map(([k,n])=>`<button data-edge="${k}" aria-pressed="${k===edge}">${n}</button>`).join('');
   $('#cats').innerHTML=Object.entries(CATS).map(([k,n])=>`<button data-cat="${k}" aria-pressed="${k===cat}">${n}</button>`).join('');
   const list=Object.entries(STK).filter(([k,s])=>(cat==='all'||s.cat===cat)&&(!q||(k+' '+s.tags+' '+s.cat).includes(q))).sort((x,y)=>Object.keys(CATS).indexOf(x[1].cat)-Object.keys(CATS).indexOf(y[1].cat));
-  $('#stks').innerHTML=list.length?list.map(([k,s])=>`<button class="${(DB.edge||'auto')==='flat'||((DB.edge||'auto')==='auto'&&s.flat)?'':'cut'}" data-stk2="${k}" aria-label="${s.tags.split(' ').slice(0,2).join(' ')}" title="${s.tags}">${s.svg}</button>`).join(''):`<p class="note" style="grid-column:1/-1">No stickers match “${esc(q)}”.</p>`;
+  $('#stks').innerHTML=list.length?list.map(([k,s])=>{const cut=edge==='cut'||(edge==='auto'&&!s.flat),ar=vbAR(s.svg),w=Math.round(Math.min(60,50/ar));
+    return `<button class="${cut?'cut':''}" data-stk2="${k}" aria-label="${s.tags.split(' ').slice(0,2).join(' ')}" title="${s.tags}">${cut?dcThumb('T:'+k,w,s.svg,svgBody(s.svg)):s.svg}</button>`}).join(''):`<p class="note" style="grid-column:1/-1">No stickers match “${esc(q)}”.</p>`;
 }
-$('#q').addEventListener('input',paintStickers);
-$('#papers').innerHTML=PAPERS.map((k,i)=>`<button data-pap="${k}" aria-label="${BG[k][0]}" title="${BG[k][0]}"><div style="width:100%;height:46px;background:${BG[k][1]};clip-path:${torn(i*31+3,6)}"></div></button>`).join('');
-$('#words').innerHTML=WORDS.map(([w,s],i)=>`<button data-w="${i}">${esc(w)}</button>`).join('');
-for(const t of $$('[role=tab]'))t.onclick=()=>{for(const o of $$('[role=tab]')){o.setAttribute('aria-selected',o===t);$('#p-'+o.dataset.t).hidden=o!==t}};
+$('#q').addEventListener('input',refreshPane);
+// Under 700px the tool panel is an icon bar fixed to the bottom. A tab opens its pane as a bottom sheet; the active tab closes it again.
+const SHEET_HALF=.46,closeSheet=()=>{if(narrow.matches)aside.classList.remove('open')};
+for(const t of $$('[role=tab]'))t.onclick=()=>{const was=aside.classList.contains('open'),again=t.getAttribute('aria-selected')==='true'&&was;
+  for(const o of $$('[role=tab]')){o.setAttribute('aria-selected',o===t);$('#p-'+o.dataset.t).hidden=o!==t}
+  if(narrow.matches&&!was)aside.style.setProperty('--sheet',Math.round(innerHeight*SHEET_HALF)+'px');
+  aside.classList.toggle('open',!(narrow.matches&&again));refreshPane()};
+narrow.addEventListener('change',()=>{refreshPane();fit()});
+stage.addEventListener('pointerdown',closeSheet,true);
+new IntersectionObserver(([en])=>{document.body.classList.toggle('instudio',en.isIntersecting);placeFtb()},{rootMargin:'0px 0px -35% 0px'}).observe($('#studio'));
+/* Bottom sheet: drag the grabber to resize. On release it snaps to half or full height, or closes; a quick flick wins over distance. A tap toggles half/full. */
+{const grab=$('#grab'),panes=$('.panes');let d=null;
+ const snaps=()=>[0,Math.round(innerHeight*SHEET_HALF),Math.round(innerHeight*.88-$('.tabs').offsetHeight)];
+ grab.addEventListener('pointerdown',e=>{d={y:e.clientY,h0:panes.offsetHeight,ly:e.clientY,lt:e.timeStamp,v:0,moved:false};grab.setPointerCapture(e.pointerId);aside.classList.add('dragging');e.preventDefault()});
+ grab.addEventListener('pointermove',e=>{if(!d)return;if(Math.abs(e.clientY-d.y)>4)d.moved=true;
+   const dt=e.timeStamp-d.lt;if(dt>0){d.v=(e.clientY-d.ly)/dt;d.ly=e.clientY;d.lt=e.timeStamp}
+   aside.style.setProperty('--sheet',Math.max(0,Math.min(snaps()[2],d.h0-(e.clientY-d.y)))+'px')});
+ const end=()=>{if(!d)return;const s=snaps(),h=panes.offsetHeight;let to;aside.classList.remove('dragging');
+   if(!d.moved)to=h<s[2]-10?s[2]:s[1];
+   else if(d.v>.6)to=[...s].reverse().find(x=>x<h-10)??0;
+   else if(d.v<-.6)to=s.find(x=>x>h+10)??s[2];
+   else to=s.reduce((a,b)=>Math.abs(b-h)<Math.abs(a-h)?b:a);
+   d=null;
+   if(to===0){aside.style.setProperty('--sheet','0px');setTimeout(()=>{aside.classList.remove('open');aside.style.setProperty('--sheet',s[1]+'px')},260)}
+   else aside.style.setProperty('--sheet',to+'px')};
+ grab.addEventListener('pointerup',end);grab.addEventListener('pointercancel',end)}
 for(const el of $$('[data-stk]'))el.innerHTML=STK[el.dataset.stk].svg;
 $$('.cut .L').forEach((el,i)=>el.style.clipPath=cutClip(i*53+11));
 /* hero letters: cut shapes, recut on click, gentle parallax */
@@ -627,7 +754,8 @@ hero.addEventListener('pointerleave',()=>{for(const w of pws)w.style.transform='
 
 
 const center=()=>{const d=sdef();return{x:Math.round(d.w/2+(Math.random()-.5)*d.w*.3),y:Math.round(d.h/2+(Math.random()-.5)*d.h*.2)}};
-function add(o){commit();o.id=++P().n;o.z=maxZ()+1;o.r=o.r??Math.round(Math.random()*10-5);o.s=o.s??(DB.fmt==='story'?1.4:1);surf().items.push(o);sel=o.id;render()}
+function add(o){commit();o.id=++P().n;o.z=maxZ()+1;o.r=o.r??Math.round(Math.random()*10-5);o.s=o.s??(DB.fmt==='story'?1.4:1);surf().items.push(o);addEl(o);closeSheet();select(o.id);save()}
+const changed=it=>{updItem(it);syncUI();save()};
 function setFmt(f){if(!FMT[f])return;DB.fmt=f;sel=null;hist=[];render()}
 
 document.body.addEventListener('click',e=>{
@@ -638,17 +766,17 @@ document.body.addEventListener('click',e=>{
   else if(b.dataset.addsp){openPicker()}
   else if(b.dataset.newsp){commit();const k='sp'+Date.now().toString(36),v=b.dataset.newsp;P().surf[k]=v==='blank'?{bg:['white','white'],items:[]}:surfFromTpl('book',+v,'spread',P());order().push(k);P().cur=k;sel=null;$('#pick').hidden=true;render();turn()}
   else if(b.dataset.delsp){commit();const o=order(),i=o.indexOf(P().cur);delete P().surf[P().cur];o.splice(i,1);P().cur=o[Math.max(0,i-1)];sel=null;render();turn()}
-  else if(b.dataset.tp&&DB.fmt==='book'){commit();P().surf[sdef().k]=surfFromTpl('book',+b.dataset.tp,'spread',P());sel=null;render();turn()}
-  else if(b.dataset.tp){commit();const keep=P().cur;DB.data[DB.fmt]=build(DB.fmt,+b.dataset.tp);P().cur=keep;sel=null;render()}
-  else if(b.dataset.fx){fx=b.dataset.fx;if(it&&it.t==='photo'){commit();it.fx=fx;render()}else paint()}
-  else if(b.dataset.f){frame=b.dataset.f;if(it&&it.t==='photo'){commit();it.f=frame;render()}else paint()}
-  else if(b.dataset.s){tsty=b.dataset.s;if(it&&it.t==='text'){commit();it.st=tsty;render()}else paint()}
-  else if(b.dataset.c){tcol=b.dataset.c;if(it&&it.t==='text'){commit();it.c=tcol;render()}else paint()}
-  else if(b.dataset.bg){commit();surf().bg[+b.dataset.side]=b.dataset.bg;render()}
+  else if(b.dataset.tp&&DB.fmt==='book'){commit();P().surf[sdef().k]=surfFromTpl('book',+b.dataset.tp,'spread',P());sel=null;closeSheet();render();turn()}
+  else if(b.dataset.tp){commit();const keep=P().cur;DB.data[DB.fmt]=build(DB.fmt,+b.dataset.tp);P().cur=keep;sel=null;closeSheet();render()}
+  else if(b.dataset.fx){fx=b.dataset.fx;if(it&&it.t==='photo'){commit();it.fx=fx;changed(it)}else refreshPane()}
+  else if(b.dataset.f){frame=b.dataset.f;if(it&&it.t==='photo'){commit();it.f=frame;changed(it)}else refreshPane()}
+  else if(b.dataset.s){tsty=b.dataset.s;if(it&&it.t==='text'){commit();it.st=tsty;changed(it)}else refreshPane()}
+  else if(b.dataset.c){tcol=b.dataset.c;if(it&&it.t==='text'){commit();it.c=tcol;changed(it)}else refreshPane()}
+  else if(b.dataset.bg){commit();surf().bg[+b.dataset.side]=b.dataset.bg;renderPages();refreshPane();save()}
   else if(b.dataset.pal){commit();const p=PALS[b.dataset.pal];DB.pal=b.dataset.pal;tcol=p.c[0];
     for(const s of Object.values(P().surf)){s.bg=[p.bg[0],p.bg[1]];let i=0;for(const o of s.items)if(o.t==='text'&&o.st!=='rn'&&o.st!=='mas')o.c=p.c[i++%p.c.length]}render()}
-  else if(b.dataset.cat){cat=b.dataset.cat;paintStickers()}
-  else if(b.dataset.edge){DB.edge=b.dataset.edge;for(const P2 of Object.values(DB.data))for(const s2 of Object.values(P2.surf))for(const o of s2.items)delete o.edge;paintStickers();render()}
+  else if(b.dataset.cat){cat=b.dataset.cat;refreshPane()}
+  else if(b.dataset.edge){DB.edge=b.dataset.edge;for(const P2 of Object.values(DB.data))for(const s2 of Object.values(P2.surf))for(const o of s2.items)delete o.edge;render()}
   else if(b.dataset.stk2)add({t:'sticker',k:b.dataset.stk2,...center()});
   else if(b.dataset.pap)add({t:'paper',k:b.dataset.pap,w:340,h:300,...center()});
   else if(b.dataset.w){const [w,s]=WORDS[+b.dataset.w];add({t:'text',st:s,c:s==='pst'?'':tcol,txt:w,seed:1,...center(),r:Math.round(Math.random()*8-4),s:DB.fmt==='story'?1.2:.8})}
@@ -656,13 +784,13 @@ document.body.addEventListener('click',e=>{
     if(a==='swap'){$('#swapf').click();return}
     if(a==='cutout'){cutout(it);return}
     commit();
-    if(a==='up')it.z=maxZ()+1;
-    if(a==='down'){for(const o of surf().items)o.z++;it.z=0}
-    if(a==='dup'){const c={...it,id:++P().n,x:it.x+30,y:it.y+30,z:maxZ()+1};surf().items.push(c);sel=c.id}
-    if(a==='shuffle')it.seed=(it.seed||1)+1;
-    if(a==='edge')it.edge=it.t==='photo'?it.edge===false:!isCut(it);
-    if(a==='del'){surf().items=surf().items.filter(o=>o!==it);sel=null}
-    render()}
+    if(a==='up'){it.z=maxZ()+1;restack()}
+    if(a==='down'){for(const o of surf().items)o.z++;it.z=0;restack()}
+    if(a==='dup'){const c={...it,id:++P().n,x:it.x+30,y:it.y+30,z:maxZ()+1};surf().items.push(c);addEl(c);sel=c.id}
+    if(a==='shuffle'){it.seed=(it.seed||1)+1;updItem(it)}
+    if(a==='edge'){it.edge=it.t==='photo'?it.edge===false:!isCut(it);updItem(it)}
+    if(a==='del'){elOf(it)?.remove();surf().items=surf().items.filter(o=>o!==it);sel=null}
+    select(sel);save()}
 });
 $('#addtxt').onclick=()=>add({t:'text',st:tsty,c:tsty==='pst'?'':tcol,txt:$('#txt').value||'hello',seed:1,...center(),r:0});
 $('#addframe').onclick=()=>add({t:'photo',src:null,f:frame,fx,w:frame==='vykort'?340:260,h:frame==='vykort'?240:280,...center()});
@@ -680,7 +808,7 @@ function readImg(file,cb){
   img.src=url;
 }
 function addPhoto(file,at){readImg(file,(src,ar)=>{const p=at||center();add({t:'photo',src,f:frame,fx,w:320,h:Math.min(Math.round(320*ar),560),x:p.x,y:p.y})})}
-function fill(it,file){readImg(file,src=>{commit();it.src=src;render()})}
+function fill(it,file){readImg(file,src=>{commit();it.src=src;changed(it)})}
 $('#file').onchange=e=>{[...e.target.files].forEach(f=>addPhoto(f));e.target.value=''};
 $('#swapf').onchange=e=>{const it=sel&&get(sel);if(it&&e.target.files[0])fill(it,e.target.files[0]);e.target.value=''};
 stage.addEventListener('dragover',e=>{e.preventDefault();$('#hint').hidden=false});
@@ -706,7 +834,6 @@ function readPNG(file,cb){if(!file||!file.type.startsWith('image/'))return;const
 function paintMine(){const m=DB.mine||[];$('#mine').innerHTML=m.length?m.map((x,i)=>`<button data-mine="${i}" aria-label="Your sticker ${i+1}"><img src="${x.src}" alt="" style="max-width:100%;max-height:50px"></button>`).join(''):'<p class="note" style="grid-column:1/-1;margin:0">Your uploads appear here.</p>'}
 $('#mystk').onchange=e=>{[...e.target.files].forEach(f=>readPNG(f,(src,ar)=>{DB.mine=DB.mine||[];DB.mine.unshift({src,ar});DB.mine=DB.mine.slice(0,24);paintMine();add({t:'sticker',k:'mine',src,w:220,...center()})}));e.target.value=''};
 document.body.addEventListener('click',e=>{const b=e.target.closest('[data-mine]');if(!b)return;const m=DB.mine[+b.dataset.mine];add({t:'sticker',k:'mine',src:m.src,w:220,...center()})});
-paintMine();
 
 /* =============== LIBS =============== */
 const libs={};
@@ -718,7 +845,7 @@ let lastPng=null;
 async function snapPage(){const d=sdef(),prev=sel;select(null);await lib(H2I);
   const keep=stage.style.cssText,cls=stage.className;stage.className='stage';stage.style.cssText=`position:absolute;left:0;top:0;width:${d.w}px;height:${d.h}px;transform:none;box-shadow:none;animation:none;border-radius:${DB.fmt==='story'?'44px':'0'}`;
   await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
-  try{return await window.htmlToImage.toPng(stage,{width:d.w,height:d.h,pixelRatio:2,cacheBust:true,filter:n=>!(n.classList&&(n.classList.contains('h')||n.classList.contains('hint')||n.classList.contains('guide')))})}
+  try{return await window.htmlToImage.toPng(stage,{width:d.w,height:d.h,pixelRatio:2,cacheBust:false/* true would add ?time to the die-cut cache's blob: URLs and break them */,filter:n=>!(n.classList&&(n.classList.contains('h')||n.classList.contains('hint')||n.classList.contains('guide')))})}
   finally{stage.className=cls;stage.style.cssText=keep;fit();if(prev)select(prev)}}
 const toBlob=u=>{const [h,b]=u.split(','),bin=atob(b),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:h.slice(5,h.indexOf(';'))})};
 let dlcap;try{dlcap=window.claude&&window.claude.use?window.claude.use('downloads'):Promise.resolve(null)}catch(e){dlcap=Promise.resolve(null)}
@@ -773,7 +900,7 @@ async function cutout(it){const b=$('#selbar [data-a=cutout]'),lab=$('#sellab');
   let url=null,err='';
   try{url=await cutImgly(it.src,lab)}catch(e){console.warn('imgly cut-out failed',e);err=String(e&&e.message||e)}
   if(!url){try{url=await cutMediapipe(it.src,lab)}catch(e){console.warn('mediapipe cut-out failed',e);err+=' | '+String(e&&e.message||e)}}
-  if(url){const t=await trimAlpha(url);commit();const W=it.w*(it.s||1);it.src=t.url;it.f='free';it.fx=it.fx||'none';it.w=Math.round(it.w);it.h=Math.round(it.w*t.ar);render();lab.textContent='Cut out ✓ It now has a die-cut edge. Undo brings the original back.'}
+  if(url){const t=await trimAlpha(url);commit();const W=it.w*(it.s||1);it.src=t.url;it.f='free';it.fx=it.fx||'none';it.w=Math.round(it.w);it.h=Math.round(it.w*t.ar);changed(it);lab.textContent='Cut out ✓ It now has a die-cut edge. Undo brings the original back.'}
   else lab.textContent='Couldn’t cut this one out. The AI model may be blocked on this network or address. ('+err.slice(0,140)+')';
   b.disabled=false}
 
@@ -786,8 +913,8 @@ $('#pmx').onclick=()=>{$('#pick').hidden=true};$('#pick').addEventListener('clic
 let tedIt=null;
 function openTed(it,el){tedIt=it;commit();const t=$('#ted'),r=el.getBoundingClientRect();t.hidden=false;const w=t.offsetWidth,h=t.offsetHeight;
   let top=r.bottom+10;if(top+h>innerHeight-10)top=Math.max(10,r.top-h-10);t.style.top=top+'px';t.style.left=Math.min(innerWidth-w-12,Math.max(12,r.left+r.width/2-w/2))+'px';
-  const ta=$('#tedt');ta.value=it.txt||'';ta.focus();ta.select()}
-function closeTed(){if(!tedIt)return;$('#ted').hidden=true;if(!(tedIt.txt||'').trim()){tedIt.txt='text'};tedIt=null;render()}
+  const ta=$('#tedt');ta.value=it.txt||'';ta.focus();ta.select();placeFtb()}
+function closeTed(){if(!tedIt)return;$('#ted').hidden=true;const it=tedIt;tedIt=null;if(!(it.txt||'').trim())it.txt='text';if(get(it.id))changed(it)}
 $('#tedt').addEventListener('input',()=>{if(!tedIt)return;tedIt.txt=$('#tedt').value;const el=itemsEl.querySelector(`[data-id="${tedIt.id}"]`);if(el)el.innerHTML=inner(tedIt)+HANDLES;if(sel===tedIt.id)$('#txt').value=tedIt.txt;save()});
 $('#tedt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();closeTed()}if(e.key==='Escape')closeTed()});
 $('#tedok').onclick=closeTed;
@@ -805,12 +932,16 @@ $('#newp').onclick=()=>{const b=$('#newp');if(!armedN){b.textContent='Start over
   $('#sellab').textContent='Fresh start ✓ Every format is back to its first template. Your uploaded stickers are still under Stickers.'};
 window.addEventListener('keydown',e=>{if(e.target.matches('textarea,input'))return;
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo()}
-  else if((e.key==='Delete'||e.key==='Backspace')&&sel){e.preventDefault();commit();surf().items=surf().items.filter(o=>o.id!==sel);sel=null;render()}
+  else if((e.key==='Delete'||e.key==='Backspace')&&sel){e.preventDefault();commit();itemsEl.querySelector(`[data-id="${sel}"]`)?.remove();surf().items=surf().items.filter(o=>o.id!==sel);select(null);save()}
   else if(e.key==='Escape')select(null)
   else if(sel&&e.key.startsWith('Arrow')){e.preventDefault();const it=get(sel),n=e.shiftKey?10:2;if(!it)return;commit();if(e.key==='ArrowLeft')it.x-=n;if(e.key==='ArrowRight')it.x+=n;if(e.key==='ArrowUp')it.y-=n;if(e.key==='ArrowDown')it.y+=n;
     itemsEl.querySelector(`[data-id="${it.id}"]`).style.transform=tf(it);save()}});
 
 
+/* Anything off screen gets .offscreen (CSS pauses its animations) and an 'offscreen' event (JS stops its timers).
+   On touch screens pointerleave often never fires, so without this a preview could keep cycling after you scroll away. */
+const seen=new IntersectionObserver(es=>{for(const e of es){e.target.classList.toggle('offscreen',!e.isIntersecting);if(!e.isIntersecting)e.target.dispatchEvent(new Event('offscreen'))}});
+seen.observe(hero);hero.addEventListener('offscreen',()=>{for(const w of pws)w.style.transform=''});
 /* format previews: live minis of each template, tilt + cycle on hover */
 for(const btn of $$('.fm')){const f=btn.dataset.fmt,d=FMT[f].s[0],n=TPL[f].length,vis=btn.querySelector('.vis');
   vis.innerHTML=`<div class="tilt"><div class="mstack ${f}">${TPL[f].map((t,i)=>miniHTML(f,i).replace('class="mini','class="mini'+(i?'':' on'))).join('')}</div></div><span class="tname">${esc(TPL[f][0].n)}</span><span class="dots">${TPL[f].map((t,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</span>`;
@@ -820,9 +951,10 @@ for(const btn of $$('.fm')){const f=btn.dataset.fmt,d=FMT[f].s[0],n=TPL[f].lengt
   new ResizeObserver(size).observe(vis);
   let cur=0,tm=null;const show=i=>{cur=i;minis.forEach((m,j)=>m.classList.toggle('on',j===i));dots.forEach((x,j)=>x.classList.toggle('on',j===i));vis.querySelector('.tname').textContent=TPL[f][i].n};
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  btn.addEventListener('pointerenter',()=>{if(still)return;clearInterval(tm);tm=setInterval(()=>show((cur+1)%n),1500)});
+  btn.addEventListener('pointerenter',()=>{if(still||btn.classList.contains('offscreen'))return;clearInterval(tm);tm=setInterval(()=>show((cur+1)%n),1500)});
   btn.addEventListener('pointerleave',()=>{clearInterval(tm);tilt.style.transform=''});
+  btn.addEventListener('offscreen',()=>{clearInterval(tm);tilt.style.transform=''});
+  seen.observe(btn);
   btn.addEventListener('pointermove',e=>{if(still)return;const b=vis.getBoundingClientRect(),x=(e.clientX-b.left)/b.width-.5,y=(e.clientY-b.top)/b.height-.5;tilt.style.transform=`rotateX(${(-y*10).toFixed(1)}deg) rotateY(${(x*14).toFixed(1)}deg)`});
 }
-paintStickers();render();
-document.fonts?.ready.then(()=>render());
+render();

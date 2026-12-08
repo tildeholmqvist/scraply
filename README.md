@@ -1,5 +1,7 @@
 # Scraply
 
+**Live: [tildeholmqvist.github.io/scraply](https://tildeholmqvist.github.io/scraply/)**
+
 *your life, edited.*
 
 A digital scrapbook studio. Pick a format, start from a template and make it yours with your own photos, die-cut stickers, patterned papers and editorial type.
@@ -17,6 +19,17 @@ A digital scrapbook studio. Pick a format, start from a template and make it you
 - **Export:** PNG, PDF and all book spreads as one PDF
 - **Share link:** the layout, text and stickers are packed into the URL
 
+## Screenshots
+<!-- Add the images to /screenshots with these file names, or change the paths below. -->
+
+| The cover | The studio |
+| --- | --- |
+| ![The Scraply homepage with the cut-out SCRAPLY masthead](screenshots/hero.png) | ![The studio with a book spread and the tool panel](screenshots/studio.png) |
+
+| A finished spread | On mobile |
+| --- | --- |
+| ![A finished scrapbook spread with photos, stickers and torn paper](screenshots/spread.png) | ![The studio on a phone, with the tab bar at the bottom](screenshots/mobile.png) |
+
 ## Tech
 Plain HTML, CSS and JavaScript, no framework and no build step.
 - Stickers are inline SVG; die-cut edges and duotone effects are SVG filters
@@ -27,5 +40,5 @@ Plain HTML, CSS and JavaScript, no framework and no build step.
 ## Run locally
 Open the folder in VS Code and start `index.html` with the Live Server extension.
 
-## Credits
-Idea, art direction and design: Tilde Holmqvist. Code written together with Claude (AI pair programming).
+## How I built it
+Scraply is my idea, and I did the concept, art direction and design: the editorial look, the formats, the templates and how the studio should feel to use. I built it with AI as my pair programmer. I described what I wanted, reviewed and tested every change in the browser, and steered the result until it matched my vision. Claude wrote the code.
