@@ -1,8 +1,10 @@
 // A tiny static file server for the tests (and `npm start`). No dependencies.
 // Serves the project folder; unknown paths get 404.html with status 404, like GitHub Pages.
+// Text files are gzipped when the browser accepts it, also like GitHub Pages, so speed measurements see real transfer sizes.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -16,8 +18,10 @@ createServer(async (req, res) => {
   const file = normalize(join(root, path));
   if (!file.startsWith(root) || file.split(sep).includes('node_modules')) { res.writeHead(403).end(); return; }
   try {
-    const body = await readFile(file);
-    res.writeHead(200, { 'content-type': types[extname(file)] || 'application/octet-stream' }).end(body);
+    const body = await readFile(file), type = types[extname(file)] || 'application/octet-stream';
+    if (/text|javascript|svg|xml|json/.test(type) && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
+      res.writeHead(200, { 'content-type': type, 'content-encoding': 'gzip', vary: 'Accept-Encoding' }).end(gzipSync(body));
+    } else res.writeHead(200, { 'content-type': type }).end(body);
   } catch {
     res.writeHead(404, { 'content-type': types['.html'] }).end(await readFile(join(root, '404.html')));
   }
