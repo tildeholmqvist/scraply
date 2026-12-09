@@ -20,6 +20,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Installed apps and returning visitors run from the service worker's cache; only a changed sw.js tells them a new version is out.
+      - name: CACHE_VERSION in sw.js is bumped when the app's files change
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags --depth=1 origin "${{ github.base_ref }}"
+          changed=$(git diff --name-only FETCH_HEAD HEAD -- index.html app.js style.css privacy.html 404.html manifest.webmanifest assets)
+          if [ -n "$changed" ] && ! git diff FETCH_HEAD HEAD -- sw.js | grep -q "^+const CACHE_VERSION"; then
+            echo "::error file=sw.js::These files changed, so bump CACHE_VERSION in sw.js (or visitors keep the old version):"
+            echo "$changed"
+            exit 1
+          fi
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
