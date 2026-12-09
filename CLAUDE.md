@@ -37,7 +37,7 @@ Plain HTML, CSS and JavaScript. No framework and no build step. Run it with VS C
 - Sticker panel: search matches the key, tags, category and default texts. Thumbnails not yet in the die-cut cache are drawn only when scrolled near (`stkIO`, IntersectionObserver on `.panes`).
 - Die-cut cache: stickers with a die-cut edge are drawn once through the SVG filter into a PNG (`DC`, `dcStage`, `dcThumb`). Custom texts get their own cache entry. The cache embeds Google Fonts so text renders in the right typeface.
 - `BG`: paper and backgrounds as `[name, cssBackground]`. In multi-layer backgrounds, put the colour in the last layer.
-- `TSTY`: text styles, each with a matching CSS class. `rx`, `rm` and `rn` are cut-out letters rendered per letter in `inner()`.
+- `TSTY`: text styles, each with a matching CSS class. `rx`, `rm` and `rn` are cut-out letters rendered per letter in `inner()`. `foilc` ("Balloon sticker") is a light foil balloon with a dark outline from `--c`, a white die-cut edge and a soft shadow: use it for big headlines on busy backgrounds (stripes, checks), where plain `foil` gets lost.
 - `PALS`: colour palettes. `FRAMES` and `FX`: photo frames and effects.
   - Frames that need their own photo size are in `FSIZE` (`[w, h]` of the photo area). It is used when a frame is added and when a photo switches frames.
   - Frames with parts around the photo (digital camera, music player, gold locket, postcard back) build their markup in `FDECO[frame](it, ph)`, where `ph` is the ready photo area. `film3` repeats one photo in three cells (`.f3`).
@@ -54,12 +54,19 @@ Plain HTML, CSS and JavaScript. No framework and no build step. Run it with VS C
 - Tool tabs follow the ARIA tab pattern (roving `tabIndex`, arrow keys, Home/End). On phones, Esc closes the bottom sheet.
 - CDN scripts load through `lib(src)` with Subresource Integrity from `SRI` (section `LIBS`). If you change a URL, update its hash: `curl -sL <url> | openssl dgst -sha384 -binary | openssl base64 -A`. Keep every CDN URL at an exact version, never `latest`. ES modules loaded with `import()` can't use SRI, so pin those.
 - Hero: the SCRAPLY cut-out letters get a random mix on every load (`HF` fonts, `HC` colour pairs).
+- Format previews ("What are you making?", `/* ===== FORMAT PREVIEWS ===== */`): each `.fm` card is an `<article>` with a carousel in `.vis` and a `.fm-open` button for the text, which opens the format as before. The carousel is a scroll-snap `.track` of `.slide` buttons (`data-fmt` and `data-ti`); clicking one calls `openTpl(f, ti)`, which opens the studio with that template through `applyTpl` (undo works).
+  - Only the current mini and its neighbours are rendered (`paint`); minis more than 2 steps away are dropped. Nothing renders until the card is near the viewport (`nearIO`).
+  - Desktop plays through the templates while a mouse hovers the preview (`canHoverMQ`), pauses over `.nav` arrows and `.dots`, and never plays with reduced motion (`stillMQ`). The current slide is the only Tab stop; arrow keys and Home/End move it.
+  - On touch (`pointer:coarse`) there are no arrows and no auto-play, the dots are 44 px, and the cards go one per row so all dots fit.
+- Templates panel in the studio (`PANE.tpl`, `#tpls`): one tile per template, a `miniHTML` of its first surface in `.tv` (`aria-hidden`, so the button is named by the template name below it). Minis are drawn only when a tile scrolls near (`tplIO`, root `.panes`), and `tplK` sets `--k` from the tile width (also on resize). Book spreads go one per row, the other formats two. The look is calm: the images lead, the name is a small muted Courier Prime label in capitals.
+  - The template a page started from is kept as `tpl` on the format data (`P().tpl`) and on each surface (a book remembers it per spread); `tplOn()` reads it. That tile gets `aria-current="true"` and a thin ring in the studio accent `#ff8fa8`. Pages from share links have no `tpl`, so nothing is marked.
+- Template layout: no text may sit half on and half off a paper below it, and headlines need clear contrast with what is behind them, also at mini size. `tests/templates.spec.js` checks the paper edges for every template surface.
 
 ## Working agreements
 - Keep the look editorial and grown-up (aimed at women aged 25–35), not childish. Scrapbook means layered photos, torn paper and tape.
 - Keep templates calm but layered, with at least one photo frame each.
 - Test in the browser after changes, and check the console for errors.
-- Run the Playwright tests before saying something is done: `npm test` (desktop and the Pixel 7 viewport). Node isn't installed on Tilde's Mac, so use a portable Node, for example in the scratchpad. Add a test when you add a feature, and a unit test when you add a pure function. Tests call app.js globals with `page.evaluate`. axe-core skips `#items`, because the user's artwork isn't UI.
+- Run the Playwright tests before saying something is done: `npm test` (desktop and the Pixel 7 viewport). Node isn't installed on Tilde's Mac, so use a portable Node, for example in the scratchpad. Add a test when you add a feature, and a unit test when you add a pure function. Tests call app.js globals with `page.evaluate`. axe-core skips `#items` and the template minis (`.fm .mini`, `#tpls .mini`), because they are artwork, not UI.
 - GitHub Actions (`.github/workflows/test.yml`) runs the tests on every push and pull request.
 - Accessibility: every button needs a visible text or an `aria-label`. Keep text contrast AA, also in the dark studio (`--muted` is the lowest allowed). New animations must stop under `prefers-reduced-motion`.
 - Keep the README's dependency table and the privacy page's list of CDNs up to date when a dependency changes.

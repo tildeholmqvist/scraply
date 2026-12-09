@@ -3,14 +3,22 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { openStudio, openTab, isMobile } from './helpers.js';
 
-// The page itself (#items) is the user's own artwork: stickers, photos and type in many colours.
+// The page itself (#items) and the template minis (front page .fm .mini, Templates panel #tpls .mini) are artwork: stickers, photos and type in many colours.
 // Contrast rules don't apply to artwork, so axe checks everything around it.
-const axe = page => new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).exclude('#items').exclude('.fm .vis').exclude('.hero .word');
+const axe = page => new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).exclude('#items').exclude('.fm .mini').exclude('#tpls .mini').exclude('.hero .word');
 const summary = r => r.violations.map(v => `${v.id}: ${v.nodes.slice(0, 4).map(n => n.target.join(' ')).join(' | ')}`);
 
 test('front page and studio pass axe', async ({ page }) => {
   await openStudio(page);
-  expect(summary(await axe(page).analyze())).toEqual([]);
+  // The hero text fades in, and animations pause while the hero is off screen (.offscreen). Measured mid-fade the
+  // text looks too faint, so let the fade finish in view first.
+  await page.locator('#hero').scrollIntoViewIfNeeded();
+  await expect.poll(() => page.evaluate(() => ['.tag', '.sub', '.ctas'].every(s => getComputedStyle(document.querySelector(s)).opacity === '1')), { timeout: 10000 }).toBe(true);
+  expect(summary(await axe(page).exclude('.fmts').analyze())).toEqual([]);
+  // The preview buttons are named after their template ("Girls' night, book template 1 of 7…"); the text axe finds
+  // inside them is the miniature page itself (artwork), so label-content-name-mismatch doesn't apply there.
+  await page.locator('#make').scrollIntoViewIfNeeded();
+  expect(summary(await axe(page).include('.fmts').disableRules(['label-content-name-mismatch']).analyze())).toEqual([]);
 });
 
 for (const t of ['tpl', 'pics', 'stk', 'txt', 'bg']) {

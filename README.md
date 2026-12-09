@@ -95,6 +95,7 @@ npm run report                       # open the HTML report of the last run
 What they cover:
 - **Smoke** (`tests/smoke.spec.js`): the page loads without console errors; every format and surface opens; a sticker and an emoji can be added and survive a reload; export gives a real PNG and PDF; friendly messages when the export library can't load, a file isn't an image, storage is full or a share link is broken; meta tags, icons, sitemap, privacy and 404 pages.
 - **Unit** (`tests/unit.spec.js`): pure functions in `app.js`: share link pack/unpack, the clip-path generators (torn, wavy, corners, burst, blob, heart), `mkItem`, `esc`, `emoCode`, that every template only uses things that exist, and that sticker SVG ids never clash.
+- **Template previews** (`tests/previews.spec.js`): the front-page carousels: captions, lazy rendering, hover auto-play that pauses over the controls, arrows, dots and arrow keys, no auto-play on touch or with reduced motion, a real touch swipe, 44px dots, and that a click opens exactly that template.
 - **Accessibility** (`tests/a11y.spec.js`): axe-core (WCAG 2.1 A/AA) on the page, every tool panel, the export dialog, privacy and 404; keyboard use of dialogs and tabs; visible focus; the skip link; reduced motion.
 
 The tests need an internet connection, because export and emoji load from CDNs.

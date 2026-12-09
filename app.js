@@ -715,7 +715,7 @@ async function fontFaces(body){
   return out.join('\n')}
 
 /* =============== TEXT, FRAMES, PALETTES =============== */
-const TSTY={caps:'Elegant caps',foil:'Foil balloon',glit:'Glitter',rx:'Cut-outs: textured',rm:'Cut-outs: mono',rn:'Cut-outs: colour',bod:'Editorial',heavy:'Poster',groovy:'Groovy',bagel:'Bubble',outl:'Outline',cond:'Tall',rub:'Headline',mag:'Magazine',scp:'Script',hand:'Handwriting',mas:'Typewriter',lbl:'Label maker',box:'Box',neon:'Neon',pst:'Post-it',bub:'Sticker',chr:'Chrome',cur:'Curved'};
+const TSTY={caps:'Elegant caps',foil:'Foil balloon',foilc:'Balloon sticker',glit:'Glitter',rx:'Cut-outs: textured',rm:'Cut-outs: mono',rn:'Cut-outs: colour',bod:'Editorial',heavy:'Poster',groovy:'Groovy',bagel:'Bubble',outl:'Outline',cond:'Tall',rub:'Headline',mag:'Magazine',scp:'Script',hand:'Handwriting',mas:'Typewriter',lbl:'Label maker',box:'Box',neon:'Neon',pst:'Post-it',bub:'Sticker',chr:'Chrome',cur:'Curved'};
 const FRAMES={wavy:'Wavy',star:'Starburst',blob:'Blob',arch:'Arch',circle:'Circle',cut:'Die-cut',polaroid:'Polaroid',film:'Film strip',film3:'Film strip ×3',digicam:'Digital camera',music:'Music player',ruta:'Red gingham',gpola:'Gingham polaroid',rosa:'Pink gingham',locket:'Gold locket',vykort:'Postcard',postback:'Postcard back',tejp:'Taped',rivet:'Torn',free:'Cut-out',ingen:'None'};
 // Frames with their own default size (w × h of the photo area) and frames with editable text (like sticker slots, stored in it.tx)
 const FSIZE={vykort:[340,240],digicam:[220,165],film3:[420,130],music:[230,230],gpola:[230,240],locket:[230,210],postback:[120,150]};
@@ -787,9 +787,9 @@ const TPL={
    ['x','news',360,420,815,360,-4],['p','polaroid',290,330,800,340,-3],['p','cut',220,270,1015,455,7,1,'bw'],['s','tape',800,165,-2,.58],
    ['x','white',330,280,920,705,-2],['t','heavy','Coffee.\nCoffee.\nCoffee.','#0f0d0e',915,705,-2,.44],['s','receipt',685,665,-10,.68],['s','dice',1135,795,-12,.58],['s','star_d',1135,105,0,.42],['t','lbl','2026','#C4122F',1080,245,6,.48]]}}},
   {n:'Year in review',sw:'#e9e5df',sf:{spread:{bg:['white','white'],i:[
-   ['p','ingen',600,840,300,420,0,1,'bw'],['t','outl','2026','#ffffff',300,700,-3,1.1],['t','lbl','the year that was','#0f0d0e',190,90,-2,.5],['p','polaroid',200,230,500,215,8],['s','tape',500,90,4,.5],
+   ['p','ingen',600,840,300,420,0,1,'bw'],['t','bub','2026','#0f0d0e',300,700,-3,1.1],['t','lbl','the year that was','#0f0d0e',190,90,-2,.5],['p','polaroid',200,230,500,215,8],['s','tape',500,90,4,.5],
    ['t','bod','the year\nin review','#0f0d0e',880,160,0,.64],['t','mas','01  moved home\n02  said yes more\n03  learned to slow down\n04  core memories: many','',880,375,-1,.66],
-   ['x','kraft',440,300,910,655,3],['p','cut',220,260,790,645,-6,1,'bw'],['p','circle',210,210,1010,625,0,1],['s','barcode',1110,85,8,.55],['t','hand','more of this,\nplease','#C4122F',1060,800,-4,.48],['s','sparkle_d',1125,470,0,.42]]}}},
+   ['x','kraft',440,300,910,655,3],['p','cut',220,260,790,645,-6,1,'bw'],['p','circle',210,210,1010,625,0,1],['s','barcode',1110,85,8,.55],['t','hand','more of this,\nplease','#C4122F',1060,455,-4,.48],['s','sparkle_d',1125,470,0,.42]]}}},
   {n:'Summer trip',sw:'#cfe6f7',sf:{spread:{bg:['white','sky'],i:[
    ['x','toile_blue',240,240,1080,120,90,'corner'],
    ['t','scp','summer in','#1f5fae',230,100,-4,.48],['t','bod','Mallorca','#1f5fae',300,200,0,.64],
@@ -881,18 +881,18 @@ const TPL={
  ],
  story:[
   {n:'Cheers to you',sw:'#d8283f',dark:1,sf:{story:{bg:['candy_wide'],i:[
-   ['x','cotton',880,1320,540,1010,2,'wavy'],['t','foil','CHEERS','#d8283f',540,330,-3,1.2],['p','cut',560,680,540,1000,-3,1,'bw'],
+   ['x','cotton',880,1320,540,1010,2,'wavy'],['t','foilc','CHEERS','#d8283f',540,200,-3,1.55],['p','cut',560,680,540,1000,-3,1,'bw'],
    ['s','heart_balloon',210,640,-10,2],['s','heart_balloon',880,600,10,1.6],['s','coupe',830,1390,8,1.7],['s','kiss',250,1450,-10,1.5],['s','star_glitter_g',890,880,12,1],
    ['t','hand','to you, always','#b3122a',540,1600,-4,1.1],['t','lbl','14 · 02','#b3122a',540,1810,-2,1]]}}},
   {n:'Birthday party',sw:'#f1eee9',sf:{story:{bg:['crumpled'],i:[
    ['s','disco',880,230,0,2.2],['s','coupe',190,760,-12,1.8],['p','cut',560,620,540,830,0,1,'bw'],['s','hat_glitter',560,470,-8,1.6],['t','glit','30','#e98aa9',560,1270,-4,1.2],
    ['t','rx','BIRTHDAY PARTY','',540,1490,-2,.95],['t','mas','SAT · 01 MAY 2026\n19:30\nSödermalm, Stockholm','',540,1660,0,1.1],['t','mas','dress code: pink & black','',540,1810,0,.85],['s','kiss',870,1790,-12,1.4],['s','star_chrome',170,1790,10,1.1]]}}},
   {n:'Foil balloons',sw:'#a9c4e6',sf:{story:{bg:['checker_blue'],i:[
-   ['s','disco',230,150,0,2.6],['s','disco',620,90,0,1.7],['s','sparkler',900,220,0,2.2],['t','foil','HAPPY\nBIRTHDAY','#9aa0a8',520,600,-3,1.35],
+   ['s','disco',230,150,0,2.6],['s','disco',620,90,0,1.7],['s','sparkler',900,220,0,2.2],['t','foilc','HAPPY\nBIRTHDAY','#5c6b86',520,600,-3,1.3],
    ['p','cut',520,640,560,1150,4,1,'bw'],['s','star_bubble_pink',930,760,12,1.4],['s','candle_star',820,1710,6,1.8],['s','candle_wavy',560,1720,-4,1.6],['s','candle_star',300,1760,-10,1.3],['t','scp','make a wish','#1f3460',300,1500,-6,.6]]}}},
   {n:'Weekend.',sw:'#f4f1ec',sf:{story:{bg:['white'],i:[
    ['t','bod','weekend.','#0f0d0e',540,200,0,1.2],['t','scp','a little photo dump','#C4122F',640,340,-6,.6],
-   ['x','grid',560,660,360,790,-4],['p','cut',460,560,340,780,-5],['p','polaroid',420,470,740,1040,6,1,'bw'],['s','tape',340,505,-4,.8],['s','tape',740,780,6,.7],['t','mas','fri night','',250,1120,-4,.8],
+   ['x','grid',560,660,360,790,-4],['p','cut',460,560,340,780,-5],['p','polaroid',420,470,740,1040,6,1,'bw'],['s','tape',340,505,-4,.8],['s','tape',740,780,6,.7],['t','mas','fri night','',250,1168,-4,.8],
    ['p','circle',380,380,320,1400,0,1],['p','cut',320,380,780,1520,-4],['t','lbl','sat → sun','#0f0d0e',600,1790,-3,.95],['s','cherries',150,1760,-8,1]]}}},
   {n:'Birthday',sw:'#ffffff',sf:{story:{bg:['white'],i:[
    ['t','rx','HAPPY','',540,250,-3,2.05],['t','rx','BIRTH','',515,500,2,2],['t','rx','DAY','',600,735,-2,2.2],
@@ -910,12 +910,12 @@ const TPL={
   {n:'Good news',sw:'#FFFDE9',sf:{story:{bg:['lemon'],i:[
    ['t','mas','big news','',540,210,0,1.35],['t','bod','New job,\nnew era.','#0f0d0e',540,450,0,1],
    ['x','grid',700,860,560,1150,3],['p','arch',560,740,520,1140,-2],['s','tape',520,780,-4,.8],['p','polaroid',280,320,830,1390,8],
-   ['s','star_gold',175,800,-8,1],['t','lbl','day one','#0f0d0e',230,1570,-4,.85],['t','scp','cheers to that','#C4122F',430,1725,-5,.62],['s','bottle',870,1690,12,1.3]]}}}
+   ['s','star_gold',175,800,-8,1],['t','lbl','day one','#0f0d0e',230,1632,-4,.85],['t','scp','cheers to that','#C4122F',430,1725,-5,.62],['s','bottle',870,1690,12,1.3]]}}}
  ]
 };
 
 /* =============== STATE =============== */
-const KEY='klippbok-v15';
+const KEY='klippbok-v16';
 let DB=null;try{DB=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!DB||!DB.data)DB={fmt:'book',data:{},pal:'cherry'};
 let fx='none';let hist=[],sel=null,frame='polaroid',tsty='rn',tcol='#C4122F',cat='all';
@@ -924,11 +924,11 @@ function mkItem(a,id,z){
   if(a[0]==='t')return{id,t:'text',st:a[1],txt:a[2],c:a[3],x:a[4],y:a[5],r:a[6]||0,s:a[7]||1,seed:1,z};
   if(a[0]==='p')return{id,t:'photo',src:null,f:a[1],w:a[2],h:a[3],x:a[4],y:a[5],r:a[6]||0,s:a[7]||1,fx:a[8]||'none',z};
   return{id,t:'paper',k:a[1],w:a[2],h:a[3],x:a[4],y:a[5],r:a[6]||0,s:1,sh:a[7]||'torn',z}}
-function surfFromTpl(fmt,ti,key,P2){const src=TPL[fmt][ti].sf[key]||{bg:['white','white'],i:[]};return{bg:[...src.bg,src.bg[0]].slice(0,2),items:src.i.map((a,z)=>mkItem(a,++P2.n,z))}}
+function surfFromTpl(fmt,ti,key,P2){const src=TPL[fmt][ti].sf[key]||{bg:['white','white'],i:[]};return{bg:[...src.bg,src.bg[0]].slice(0,2),items:src.i.map((a,z)=>mkItem(a,++P2.n,z)),tpl:ti}}
 function build(fmt,ti){
-  const t=TPL[fmt][ti],P={n:0,cur:FMT[fmt].s[0].k,surf:{}};
+  const t=TPL[fmt][ti],P={n:0,cur:FMT[fmt].s[0].k,surf:{},tpl:ti};
   for(const s of FMT[fmt].s){const src=t.sf[s.k]||{bg:['white','white'],i:[]};
-    P.surf[s.k]={bg:[...src.bg,src.bg[0]].slice(0,2),items:src.i.map((a,z)=>mkItem(a,++P.n,z))}}
+    P.surf[s.k]={bg:[...src.bg,src.bg[0]].slice(0,2),items:src.i.map((a,z)=>mkItem(a,++P.n,z)),tpl:ti}}
   return P;
 }
 for(const f in FMT)if(!DB.data[f])DB.data[f]=build(f,0);
@@ -936,6 +936,8 @@ const P=()=>DB.data[DB.fmt];
 const sdef=()=>DB.fmt==='book'?{...FMT.book.s[0],k:P().surf[P().cur]?P().cur:'spread'}:(FMT[DB.fmt].s.find(s=>s.k===P().cur)||FMT[DB.fmt].s[0]);
 const order=()=>{const p=P();if(DB.fmt!=='book')return FMT[DB.fmt].s.map(s=>s.k);if(!p.order)p.order=Object.keys(p.surf);return p.order};
 const surf=()=>P().surf[sdef().k];
+/* The template the current page started from (a book remembers it per spread); undefined for a page from a share link. */
+const tplOn=()=>DB.fmt==='book'?surf().tpl:P().tpl;
 const get=id=>surf().items.find(i=>i.id===id);
 const maxZ=()=>Math.max(0,...surf().items.map(i=>i.z));
 let saveWarned=false;
@@ -1097,7 +1099,10 @@ const press=(sel,k,v)=>{for(const b of $$(sel+' button'))b.setAttribute('aria-pr
 const PANE={
   tpl(){once('tpl',DB.fmt,()=>{
     $('#tplnote').textContent=DB.fmt==='book'?'In a book, a template fills the spread you are on. Add more spreads with “+ Add spread”.':'A template replaces what’s on this format. Undo brings it back.';
-    $('#tpls').innerHTML=TPL[DB.fmt].map((t,i)=>`<button data-tp="${i}" style="background:${t.sw};${t.dark?'color:#fff':''}">${t.n}<small>${FMT[DB.fmt].s.map(s=>s.l).join(' + ')}</small></button>`).join('')})},
+    const d=FMT[DB.fmt].s[0],g=$('#tpls');tplIO.disconnect();g.className='tpl '+DB.fmt;
+    g.innerHTML=TPL[DB.fmt].map((t,i)=>`<button data-tp="${i}"><span class="tv" aria-hidden="true" data-lazy="${i}" style="aspect-ratio:${d.w}/${d.h};background:${t.sw}"></span><b>${t.n}</b></button>`).join('');
+    for(const v of $$('#tpls [data-lazy]'))tplIO.observe(v)});
+    const on=tplOn();for(const b of $$('#tpls [data-tp]'))b.setAttribute('aria-current',+b.dataset.tp===on)},
   pics(){once('pics',1,()=>{
     $('#frames').innerHTML=Object.entries(FRAMES).map(([k,n])=>`<button data-f="${k}">${n}</button>`).join('');
     $('#fxs').innerHTML=Object.entries(FX).map(([k,n])=>`<button data-fx="${k}">${n}</button>`).join('')});
@@ -1134,6 +1139,11 @@ function paintStickers(){
 // A sticker button's name. Text stickers start with their own words, so the name matches what is visible (WCAG 2.5.3) and voice control can find them.
 const stkName=k=>{const s=STK[k],t=s.fn&&s.txt.filter(Boolean).join(' ');return t?`${t}, sticker with editable text`:s.tags.split(' ').slice(0,2).join(' ')};
 const stkThumb=(k,cut,w)=>{const s=STK[k];return (cut?dcThumb('T:'+k,w,s.svg,svgBody(s.svg)):s.svg).replace('<svg ','<svg aria-hidden="true" ')};
+/* Templates panel: a real mini of each template's first surface, drawn only when its tile scrolls near (like stkIO). */
+const tplK=v=>{const m=v.firstElementChild;if(m)m.style.setProperty('--k',v.clientWidth/FMT[DB.fmt].s[0].w)};
+const tplIO=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){const v=e.target;tplIO.unobserve(v);
+  try{v.innerHTML=miniHTML(DB.fmt,+v.dataset.lazy);tplK(v)}catch(err){console.error('template preview',err)}v.removeAttribute('data-lazy')}},{root:$('.panes'),rootMargin:'200px 0px'});
+new ResizeObserver(()=>{for(const v of $$('#tpls .tv'))tplK(v)}).observe($('#tpls'));
 const stkIO=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){const b=e.target;stkIO.unobserve(b);b.insertAdjacentHTML('afterbegin',stkThumb(b.dataset.stk2,true,+b.dataset.lazy));delete b.dataset.lazy}},{root:$('.panes'),rootMargin:'300px 0px'});
 $('#q').addEventListener('input',refreshPane);
 // Under 700px the tool panel is an icon bar fixed to the bottom. A tab opens its pane as a bottom sheet; the active tab closes it again.
@@ -1190,17 +1200,23 @@ const center=()=>{const d=sdef();return{x:Math.round(d.w/2+(Math.random()-.5)*d.
 function add(o){commit();o.id=++P().n;o.z=maxZ()+1;o.r=o.r??Math.round(Math.random()*10-5);o.s=o.s??(DB.fmt==='story'?1.4:1);surf().items.push(o);addEl(o);closeSheet();select(o.id);save()}
 const changed=it=>{updItem(it);syncUI();save()};
 function setFmt(f){if(!FMT[f])return;DB.fmt=f;sel=null;hist=[];render()}
+// A template replaces the current spread (book) or the whole card/postcard/story. Undo brings back what was there.
+function applyTpl(ti){commit();if(DB.fmt==='book')P().surf[sdef().k]=surfFromTpl('book',ti,'spread',P());else{const keep=P().cur;DB.data[DB.fmt]=build(DB.fmt,ti);P().cur=keep}
+  sel=null;closeSheet();render();if(DB.fmt==='book')turn()}
+// From a preview on the front page: open that format with that template, showing the side the preview showed
+function openTpl(f,ti){if(!FMT[f]||!TPL[f][ti])return;setFmt(f);if(f!=='book')P().cur=FMT[f].s[0].k;applyTpl(ti);
+  $('#studio').scrollIntoView({behavior:stillMQ.matches?'auto':'smooth'});say(`Started from “${TPL[f][ti].n}”. Undo brings back what was here before.`)}
 
 document.body.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const it=sel&&get(sel);
-  if(b.dataset.fmt){setFmt(b.dataset.fmt);$('#studio').scrollIntoView({behavior:'smooth'})}
+  if(b.dataset.ti&&b.dataset.fmt)openTpl(b.dataset.fmt,+b.dataset.ti);
+  else if(b.dataset.fmt){setFmt(b.dataset.fmt);$('#studio').scrollIntoView({behavior:stillMQ.matches?'auto':'smooth'})}
   else if(b.dataset.fm)setFmt(b.dataset.fm);
   else if(b.dataset.sf){P().cur=b.dataset.sf;sel=null;render();turn()}
   else if(b.dataset.addsp){openPicker()}
   else if(b.dataset.newsp){commit();const k='sp'+Date.now().toString(36),v=b.dataset.newsp;P().surf[k]=v==='blank'?{bg:['white','white'],items:[]}:surfFromTpl('book',+v,'spread',P());order().push(k);P().cur=k;sel=null;closeModal($('#pick'));render();turn()}
   else if(b.dataset.delsp){commit();const o=order(),i=o.indexOf(P().cur);delete P().surf[P().cur];o.splice(i,1);P().cur=o[Math.max(0,i-1)];sel=null;render();turn()}
-  else if(b.dataset.tp&&DB.fmt==='book'){commit();P().surf[sdef().k]=surfFromTpl('book',+b.dataset.tp,'spread',P());sel=null;closeSheet();render();turn()}
-  else if(b.dataset.tp){commit();const keep=P().cur;DB.data[DB.fmt]=build(DB.fmt,+b.dataset.tp);P().cur=keep;sel=null;closeSheet();render()}
+  else if(b.dataset.tp)applyTpl(+b.dataset.tp);
   else if(b.dataset.fx){fx=b.dataset.fx;if(it&&it.t==='photo'){commit();it.fx=fx;changed(it)}else refreshPane()}
   else if(b.dataset.f){frame=b.dataset.f;if(it&&it.t==='photo'){commit();const fs=FSIZE[frame];if(fs){it.w=fs[0];it.h=fs[1]}else if(FSIZE[it.f]){it.w=260;it.h=280}it.f=frame;changed(it)}else refreshPane()}
   else if(b.dataset.s){tsty=b.dataset.s;if(it&&it.t==='text'){commit();it.st=tsty;changed(it)}else refreshPane()}
@@ -1439,19 +1455,51 @@ window.addEventListener('keydown',e=>{if(e.target.matches('textarea,input'))retu
    On touch screens pointerleave often never fires, so without this a preview could keep cycling after you scroll away. */
 const seen=new IntersectionObserver(es=>{for(const e of es){e.target.classList.toggle('offscreen',!e.isIntersecting);if(!e.isIntersecting)e.target.dispatchEvent(new Event('offscreen'))}});
 seen.observe(hero);hero.addEventListener('offscreen',()=>{for(const w of pws)w.style.transform=''});
-/* format previews: live minis of each template, tilt + cycle on hover */
-for(const btn of $$('.fm')){const f=btn.dataset.fmt,d=FMT[f].s[0],n=TPL[f].length,vis=btn.querySelector('.vis');
-  vis.innerHTML=`<div class="tilt"><div class="mstack ${f}">${TPL[f].map((t,i)=>miniHTML(f,i).replace('class="mini','class="mini'+(i?'':' on'))).join('')}</div></div><span class="tname">${esc(TPL[f][0].n)}</span><span class="dots">${TPL[f].map((t,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</span>`;
-  btn.querySelector('.sz').textContent=`${n} templates`;btn.querySelector('small').textContent=btn.querySelector('small').textContent;
-  const st=vis.querySelector('.mstack'),tilt=vis.querySelector('.tilt'),minis=[...st.children],dots=[...vis.querySelectorAll('.dots i')];
-  const size=()=>{const k=Math.min(vis.clientWidth*.74/d.w,vis.clientHeight*.78/d.h);st.style.width=d.w*k+'px';st.style.height=d.h*k+'px';for(const m of minis)m.style.setProperty('--k',k)};
+/* ===== FORMAT PREVIEWS: one carousel of live template minis per format =====
+   Desktop: plays while hovered (paused over the arrows and dots, never with reduced motion), arrows fade in, dots and arrow keys navigate.
+   Touch: horizontal scroll-snap swipe, no auto-play, 44px dots. Only the current template and its neighbours are rendered.
+   A click on a preview opens the studio with that template; the text under it opens the format as before. */
+const canHoverMQ=matchMedia('(hover:hover) and (pointer:fine)'),stillMQ=matchMedia('(prefers-reduced-motion: reduce)'),coarseMQ=matchMedia('(pointer:coarse)');
+const nearIO=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){nearIO.unobserve(e.target);e.target.dispatchEvent(new Event('near'))}},{rootMargin:'300px 0px'});
+for(const card of $$('.fm')){const f=card.dataset.fmt,d=FMT[f].s[0],n=TPL[f].length,vis=card.querySelector('.vis'),label=card.querySelector('.row b').textContent,lc=label.toLowerCase();
+  card.querySelector('.sz').textContent=`${n} templates`;
+  vis.innerHTML=`<div class="car" role="region" aria-roledescription="carousel" aria-label="${label} templates">`
+    +`<div class="track">${TPL[f].map((t,i)=>`<button class="slide" data-fmt="${f}" data-ti="${i}" tabindex="${i?-1:0}" aria-label="${esc(t.n)}, ${lc} template ${i+1} of ${n}. Open it in the studio" aria-describedby="carhint"><span class="tilt"><span class="mstack ${f}"></span></span></button>`).join('')}</div>`
+    +`<button class="nav prev" tabindex="-1" aria-label="Previous ${lc} template">‹</button><button class="nav next" tabindex="-1" aria-label="Next ${lc} template">›</button>`
+    +`<div class="dots">${TPL[f].map((t,i)=>`<button tabindex="-1" data-dot="${i}" aria-label="Show ${esc(t.n)}"></button>`).join('')}</div>`
+    +`<span class="cap" aria-hidden="true"></span></div>`;
+  const track=vis.querySelector('.track'),slides=[...track.children],dots=[...vis.querySelectorAll('[data-dot]')],cap=vis.querySelector('.cap');
+  let cur=0,live=false,tm=null,inside=false,overCtl=false,raf=0;
+  const mod=i=>(i%n+n)%n,dist=(a,b)=>Math.min(mod(a-b),mod(b-a));
+  // every mini shares one scale, set as CSS variables on the card
+  const size=()=>{const W=vis.clientWidth,H=vis.clientHeight,pt=32,pb=coarseMQ.matches?46:30,k=Math.min(W*.76/d.w,(H-pt-pb-8)/d.h);
+    for(const [v,x] of [['--k',k],['--mw',d.w*k+'px'],['--mh',d.h*k+'px'],['--pt',pt+'px'],['--pb',pb+'px']])vis.style.setProperty(v,x);
+    track.scrollLeft=cur*track.clientWidth};
   new ResizeObserver(size).observe(vis);
-  let cur=0,tm=null;const show=i=>{cur=i;minis.forEach((m,j)=>m.classList.toggle('on',j===i));dots.forEach((x,j)=>x.classList.toggle('on',j===i));vis.querySelector('.tname').textContent=TPL[f][i].n};
-  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  btn.addEventListener('pointerenter',()=>{if(still||btn.classList.contains('offscreen'))return;clearInterval(tm);tm=setInterval(()=>show((cur+1)%n),1500)});
-  btn.addEventListener('pointerleave',()=>{clearInterval(tm);tilt.style.transform=''});
-  btn.addEventListener('offscreen',()=>{clearInterval(tm);tilt.style.transform=''});
-  seen.observe(btn);
-  btn.addEventListener('pointermove',e=>{if(still)return;const b=vis.getBoundingClientRect(),x=(e.clientX-b.left)/b.width-.5,y=(e.clientY-b.top)/b.height-.5;tilt.style.transform=`rotateX(${(-y*10).toFixed(1)}deg) rotateY(${(x*14).toFixed(1)}deg)`});
+  // render the current template and its neighbours (wrapping, so ‹ on the first is ready too); drop minis further away
+  const paint=()=>{if(!live)return;slides.forEach((s,i)=>{const st=s.querySelector('.mstack'),dd=dist(i,cur);
+    if(dd<=1&&!st.firstChild)st.innerHTML=miniHTML(f,i);else if(dd>2&&st.firstChild)st.textContent=''})};
+  const setCur=i=>{cur=mod(i);cap.textContent=`${TPL[f][cur].n} · ${cur+1}/${n}`;
+    dots.forEach((x,j)=>x.setAttribute('aria-current',j===cur));slides.forEach((s,j)=>s.tabIndex=j===cur?0:-1);paint()};
+  // one step glides; wrapping round or jumping several steps cuts straight there instead of flying past unrendered slides
+  const go=(i,focus)=>{const j=mod(i),jump=stillMQ.matches||Math.abs(j-cur)>1;setCur(j);
+    track.scrollTo({left:j*track.clientWidth,behavior:jump?'auto':'smooth'});if(focus)slides[j].focus({preventScroll:true})};
+  // a swipe (or any scroll) moves the dots and the caption along
+  track.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;const i=Math.round(track.scrollLeft/track.clientWidth);if(i!==cur)setCur(i)})},{passive:true});
+  track.addEventListener('keydown',e=>{const j={ArrowRight:cur+1,ArrowLeft:cur-1,Home:0,End:n-1}[e.key];if(j===undefined)return;e.preventDefault();e.stopPropagation();go(j,true);start()});
+  vis.querySelector('.prev').onclick=()=>go(cur-1);vis.querySelector('.next').onclick=()=>go(cur+1);
+  dots.forEach((x,i)=>x.onclick=()=>go(i));
+  // auto-play: only with a mouse hovering the preview, not over the arrows or dots, not off screen, never with reduced motion
+  const stop=()=>{clearInterval(tm);tm=null};
+  const start=()=>{stop();if(canHoverMQ.matches&&!stillMQ.matches&&inside&&!overCtl&&!card.classList.contains('offscreen'))tm=setInterval(()=>go(cur+1),1600)};
+  const tilt=t=>{const el=slides[cur].querySelector('.tilt');if(el)el.style.transform=t};
+  vis.addEventListener('pointerenter',e=>{if(e.pointerType!=='mouse')return;inside=true;start()});
+  vis.addEventListener('pointerleave',()=>{inside=false;stop();for(const s of slides)s.querySelector('.tilt').style.transform=''});
+  vis.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||stillMQ.matches||overCtl)return;const b=vis.getBoundingClientRect(),x=(e.clientX-b.left)/b.width-.5,y=(e.clientY-b.top)/b.height-.5;
+    tilt(`rotateX(${(-y*10).toFixed(1)}deg) rotateY(${(x*14).toFixed(1)}deg)`)});
+  for(const c of vis.querySelectorAll('.nav,.dots')){c.addEventListener('pointerenter',()=>{overCtl=true;stop();tilt('')});c.addEventListener('pointerleave',()=>{overCtl=false;start()})}
+  card.addEventListener('offscreen',stop);seen.observe(card);
+  vis.addEventListener('near',()=>{live=true;paint()});nearIO.observe(vis);
+  setCur(0);
 }
 render();
