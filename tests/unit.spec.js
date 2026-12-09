@@ -145,3 +145,32 @@ test.describe('small helpers', () => {
     expect(clashes).toEqual([]);
   });
 });
+
+test.describe('text colours', () => {
+  test('glNear maps an old plain colour to the nearest glitter', async () => {
+    const r = await page.evaluate(() => [glNear('#d8b45a'), glNear('#e98aa9'), glNear('#9aa0a8'), glNear('#0f0d0e'), glNear('#2f5fd0'), glNear('holo'), glNear('not a colour')]);
+    expect(r).toEqual(['gold', 'pink', 'silver', 'black', 'blue', 'holo', 'pink']);
+  });
+  test('fitCol keeps a colour that fits the new style, and swaps one that does not', async () => {
+    const r = await page.evaluate(() => ({
+      toGlit: fitCol('glit', '#C4122F'), keepGlit: fitCol('glit', 'rose'),
+      toNeon: fitCol('neon', 'gold'), keepFoil: fitCol('foil', '#123456'),
+      chrPlain: fitCol('chr', '#C4122F'), chrOwn: fitCol('chr', '#c9a24a'),
+      toPlain: fitCol('caps', 'gold'), plainKeep: fitCol('caps', '#123456'), postit: fitCol('pst', ''),
+    }));
+    expect(r).toEqual({ toGlit: 'red', keepGlit: 'rose', toNeon: '#ff2e88', keepFoil: '#123456', chrPlain: '#9ea3ab', chrOwn: '#c9a24a',
+      toPlain: '#dcae45', plainKeep: '#123456', postit: '' });
+  });
+  test('hexRGB reads 3- and 6-digit colours and rejects the rest', async () => {
+    const r = await page.evaluate(() => [hexRGB('#fff'), hexRGB('#C4122F'), hexRGB('gold'), hexRGB('')]);
+    expect(r).toEqual([[255, 255, 255], [196, 18, 47], null, null]);
+  });
+  test('every glitter colour has a seamless tile, and glitter text is an SVG (exports cleanly)', async () => {
+    const r = await page.evaluate(() => {
+      const tiles = Object.keys(GLIT).map(k => glitTex(k).startsWith('data:image/png') && glitTex(k, 1).startsWith('data:image/png'));
+      const h = glitHTML({ id: 1, txt: 'two\n<lines>', c: 'holo' });
+      return { tiles, tspans: (h.match(/<tspan/g) || []).length / 5, escaped: h.includes('&lt;lines&gt;') && !h.includes('<lines>'), svg: /<svg[^>]*aria-hidden="true"/.test(h) };
+    });
+    expect(r).toEqual({ tiles: Object.keys(r.tiles).map(() => true), tspans: 2, escaped: true, svg: true });
+  });
+});

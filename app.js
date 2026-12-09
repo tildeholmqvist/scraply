@@ -730,7 +730,78 @@ const FDECO={
   locket:(it,ph)=>`<div class="fr f-locket${ne(it)}"><div class="lk" style="clip-path:${HEARTCLIP}">${ph}</div><i class="lk-bail" style="top:${Math.round(30+(it.h+28)*HEARTDIP-50)}px"></i></div>`,
   music:(it,ph)=>{const t=FTX.music.map((d,i)=>esc((it.tx&&it.tx[i])||d));return `<div class="fr f-music${ne(it)}" style="width:${it.w+40}px">${ph}<div class="mpl"><div class="mtx"><b>${t[0]}</b><span>${t[1]}</span></div><i class="mbar"><i></i></i><div class="mtm"><span>1:24</span><span>-2:07</span></div><svg class="mctl" viewBox="0 0 150 34" aria-hidden="true"><path d="M30 9v16M52 9L34 17l18 8Z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="75" cy="17" r="16" fill="#fff"/><path d="M70 10v14M80 10v14" stroke="#C4122F" stroke-width="4"/><path d="M120 9v16M98 9l18 8-18 8Z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg></div></div>`},
   postback:(it,ph)=>{const W=Math.round(it.w*3.2),H=Math.round(it.h*1.9);return `<div class="fr f-postback${ne(it)}" style="width:${W}px;height:${H}px"><b class="pbh">POST CARD</b><i class="pbd"></i>${[.7,.8,.9].map(y=>`<i class="pbl" style="top:${Math.round(H*y)}px"></i>`).join('')}<div class="pbs">${ph}</div><svg class="pbm" style="right:${it.w-6}px;top:${Math.round(it.h*.62)}px" width="120" height="64" viewBox="0 0 120 64" aria-hidden="true"><circle cx="88" cy="32" r="26" fill="none" stroke="#14111366" stroke-width="2"/><circle cx="88" cy="32" r="20" fill="none" stroke="#14111344"/><path d="M0 22q8-6 16 0t16 0t16 0t16 0M0 32q8-6 16 0t16 0t16 0t16 0M0 42q8-6 16 0t16 0t16 0t16 0" fill="none" stroke="#14111366" stroke-width="2"/><text x="88" y="36" text-anchor="middle" font-family="Courier Prime" font-size="10" fill="#14111388">★ ★ ★</text></svg></div>`}};
-const BASECOLS=['#C4122F','#47131C','#ff4f8b','#FFD7E7','#f7e27e','#ff7a2e','#2f5fd0','#2f7a4d','#141113','#ffffff'];
+// Text colours: the palette's own colours first, then these. [name, hex]; the name is the swatch's label.
+const BASECOLS=[['Cherry red','#C4122F'],['Wine','#6B1424'],['Blush','#F4C7D2'],['Hot pink','#FF2E88'],['Lavender','#B7A1E3'],['Baby blue','#A8C9EE'],['Cobalt','#1F4FD1'],['Olive','#6B6B2A'],
+  ['Matcha','#8DAE6A'],['Butter','#F6E08A'],['Terracotta','#C25F3C'],['Chocolate','#5A3424'],['Cream','#F5EEDC'],['Charcoal','#3A3537'],['Black','#0F0D0E'],['White','#FFFFFF']];
+const colName=c=>(BASECOLS.find(([,h])=>h.toLowerCase()===String(c).toLowerCase())||['Colour '+c])[0];
+
+/* =============== GLITTER & SPECIAL COLOURS =============== */
+/* Glitter text is an inline SVG, not CSS: html-to-image can't export layered background-clip:text (it paints the whole box).
+   The layout comes from an invisible copy of the text (.gll); the SVG on top draws, per line: a dark edge, a base gradient,
+   a tile of glitter flakes (drawn once per colour on a canvas, kept as a data URL), a diagonal sheen and twinkling highlights.
+   GLIT: m = its colour in one hex (for matching), b = base gradient, f = flake shades, e = edge. it.c holds the key ('gold'); an old hex colour maps to the nearest one. */
+const GLIT={
+  gold:{m:'#d4a94a',n:'Gold',b:['#fff0b3','#dcae45','#8f6a1c','#f1cd6c','#a97b24'],f:['#fff7d6','#f6d264','#d19c33','#93661a','#ffe8a3','#b8862b'],e:'#5a3f0c'},
+  silver:{m:'#a8acb4',n:'Silver',b:['#ffffff','#cdd0d6','#80858f','#eceef1','#a0a5ad'],f:['#ffffff','#e3e6eb','#b2b6be','#737881','#f5f6f8','#959aa3'],e:'#3b3e45'},
+  rose:{m:'#d4957f',n:'Rose gold',b:['#f7cfbf','#e3a792','#a5604b','#f4c6b4','#bb7863'],f:['#fff3ee','#f4bfab','#d58e77','#9c5844','#ffdccf','#c27a63'],e:'#6a3326'},
+  pink:{m:'#f06ba0',n:'Pink',b:['#ffc0d9','#ff82b2','#c73b78','#ffb3d1','#e2578f'],f:['#fff2f7','#ffa3c8','#f65e9c','#b92c69','#ffcde1','#e0458a'],e:'#7a1644'},
+  red:{m:'#c81f38',n:'Red',b:['#ff9aa3','#d8283f','#7a0c1c','#f0545f','#a3142a'],f:['#ffd6da','#ff5566','#cc1733','#7d0a1b','#ff8590','#a8102a'],e:'#4a0611'},
+  holo:{n:'Holographic',b:['#f7a6df','#b49dff','#82d3ff','#98efbd','#ffe27a','#ffa6cb'],f:['#ffffff','#ff9fe0','#a68cff','#7dd2ff','#8ff4b6','#ffe680'],e:'#4f4673',d:1},
+  black:{m:'#1d1b20',n:'Black',b:['#5b5661','#1d1b20','#000000','#3b373f','#131115'],f:['#1a181c','#2e2b31','#4c4851','#78737e','#b8b2be','#ffffff'],e:'#000000'},
+  blue:{m:'#3f6bd6',n:'Blue',b:['#d2e2ff','#4b79e2','#19388c','#91b1ff','#2a56c1'],f:['#eff5ff','#94b4ff','#4372e3','#1d3e9b','#c6d8ff','#2f5ccc'],e:'#0e2156'}};
+const hexRGB=h=>{h=String(h||'').replace('#','');if(h.length===3)h=[...h].map(c=>c+c).join('');const n=parseInt(h,16);return h.length===6&&!isNaN(n)?[n>>16&255,n>>8&255,n&255]:null};
+// the glitter closest to a hex colour (old pages stored glitter as a plain colour)
+function glNear(c){if(GLIT[c])return c;const a=hexRGB(c);if(!a)return 'pink';let best='pink',d=1e9;
+  for(const [k,v] of Object.entries(GLIT)){if(v.d)continue;const b=hexRGB(v.m),e=(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2;if(e<d){d=e;best=k}}return best}
+// One seamless tile of flakes (or, with hi, only the bright sparkles). Flakes vary in size, shape, shade and opacity.
+const GLT={},GLTS=96;
+function glitTex(k,hi){const id=k+(hi?'+':'');if(GLT[id])return GLT[id];const v=GLIT[k],T=GLTS,R=2,cv=document.createElement('canvas');cv.width=cv.height=T*R;
+  const g=cv.getContext('2d');g.scale(R,R);const r=rng(4021+[...id].reduce((a,ch)=>a*31+ch.charCodeAt(0),7));
+  const wrap=(x,y,fn)=>{for(const dx of [-T,0,T])for(const dy of [-T,0,T])if(x+dx>-8&&x+dx<T+8&&y+dy>-8&&y+dy<T+8)fn(x+dx,y+dy)};
+  if(!hi)for(let i=0;i<2600;i++){const x=r()*T,y=r()*T,w=.6+r()*r()*2.2,h=w*(.55+r()*.6),a=r()*Math.PI,c=v.f[Math.floor(r()*v.f.length)],al=.45+r()*.55;
+    g.fillStyle=c;g.globalAlpha=al;wrap(x,y,(X,Y)=>{g.save();g.translate(X,Y);g.rotate(a);g.fillRect(-w/2,-h/2,w,h);g.restore()})}
+  const n=hi?22:10;for(let i=0;i<n;i++){const x=r()*T,y=r()*T,s=.7+r()*1.5,star=r()<(hi?.35:.15);
+    wrap(x,y,(X,Y)=>{const gr=g.createRadialGradient(X,Y,0,X,Y,s*1.3);gr.addColorStop(0,'#fff');gr.addColorStop(.35,'#ffffffcc');gr.addColorStop(1,'#fff0');
+      g.globalAlpha=1;g.fillStyle=gr;g.beginPath();g.arc(X,Y,s*1.3,0,7);g.fill();
+      if(star){g.strokeStyle='#ffffffd9';g.lineWidth=.45;g.beginPath();g.moveTo(X-s*2.6,Y);g.lineTo(X+s*2.6,Y);g.moveTo(X,Y-s*2.6);g.lineTo(X,Y+s*2.6);g.stroke()}})}
+  return GLT[id]=cv.toDataURL('image/png')}
+let glN=0;
+const GL_LH=198,GL_BASE=192,GL_PAD=8; // Anton 220px at line-height .9: line box and baseline (measured), and .glit's padding
+function glitHTML(it){const k=glNear(it.c),v=GLIT[k],id='gl'+(++glN),lines=(it.txt||' ').split('\n');
+  const T=lines.map((l,i)=>`<tspan x="50%" y="${GL_PAD+GL_BASE+GL_LH*i}">${esc(l)||' '}</tspan>`).join(''),tx=a=>`<text ${a}>${T}</text>`;
+  const stops=(l,o='')=>l.map((c,i)=>`<stop offset="${(i/(l.length-1)).toFixed(2)}" stop-color="${c}"${o}/>`).join('');
+  return `<div class="tx glit"><span class="gll">${esc(it.txt||' ')}</span><svg aria-hidden="true" width="100%" height="100%"><defs>`
+    +`<linearGradient id="${id}b" x1="0" y1="0" x2="${v.d?1:0}" y2="1">${stops(v.b)}</linearGradient>`
+    +`<linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="1"><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset=".47" stop-color="#fff" stop-opacity=".55"/><stop offset=".53" stop-color="#fff" stop-opacity=".55"/><stop offset=".72" stop-color="#fff" stop-opacity="0"/></linearGradient>`
+    +`<pattern id="${id}p" width="${GLTS}" height="${GLTS}" patternUnits="userSpaceOnUse"><image href="${glitTex(k)}" width="${GLTS}" height="${GLTS}"/></pattern>`
+    +`<pattern id="${id}h" width="${GLTS}" height="${GLTS}" patternUnits="userSpaceOnUse" patternTransform="translate(37 23)"><image href="${glitTex(k,1)}" width="${GLTS}" height="${GLTS}"/></pattern>`
+    +`</defs><g font-family="Anton,sans-serif" font-size="220" text-anchor="middle">`
+    +tx(`fill="${v.e}" stroke="${v.e}" stroke-width="6" stroke-linejoin="round"`)+tx(`fill="url(#${id}b)"`)+tx(`fill="url(#${id}p)"`)+tx(`fill="url(#${id}s)"`)+tx(`class="glh" fill="url(#${id}h)"`)
+    +`</g></svg></div>`}
+/* Special styles pick from their own colours instead of flat ones: [name, value]. it.c holds the value. */
+const FOILS=[['Gold','#d8b45a'],['Silver','#9aa0a8'],['Rose gold','#d9967f'],['Pink','#ff6fa5'],['Red','#d8283f'],['Lilac','#a78be0'],['Blue','#3f72d8'],['Mint','#5fc7a2']];
+const SPECIAL={
+  glit:Object.entries(GLIT).map(([k,v])=>[v.n,k]),
+  foil:FOILS,foilc:[...FOILS,['Slate','#5c6b86']],
+  chr:[['Silver','#9ea3ab'],['Gold','#c9a24a'],['Rose gold','#c98b78'],['Black chrome','#3a3d44'],['Blue chrome','#5b7fb8'],['Pink chrome','#d77fa3']],
+  neon:[['Pink','#ff2e88'],['Red','#ff3048'],['Orange','#ff7a1a'],['Yellow','#ffd60a'],['Green','#39ff88'],['Blue','#2f8bff'],['Purple','#a64dff'],['Ice','#bfe9ff']]};
+const svar={glit:'gold',foil:'#d8b45a',foilc:'#d8283f',chr:'#9ea3ab',neon:'#ff2e88'}; // last variant picked per special style
+const inSpecial=(st,c)=>!!SPECIAL[st]&&SPECIAL[st].some(([,v])=>v===c);
+// The colour a text keeps when it changes style: a special style gets one of its own (glitter: the nearest), a plain one a real colour.
+function fitCol(st,c){if(st==='pst'&&!c)return c;
+  if(SPECIAL[st])return inSpecial(st,c)?c:st==='glit'?glNear(c):(hexRGB(c)&&st!=='chr'?c:svar[st]);
+  return GLIT[c]?GLIT[c].b[1]:hexRGB(c)?c:tcol}
+const curCol=st=>st==='pst'?'':SPECIAL[st]?svar[st]:tcol;
+// how a special swatch looks in the panel
+function swatchBg(st,v){
+  if(st==='glit'){const g=GLIT[v];return `url(${glitTex(v)}) 0 0/48px,linear-gradient(${g.d?135:180}deg,${g.b.join(',')})`}
+  if(st==='chr')return `linear-gradient(180deg,#fff 0%,color-mix(in srgb,${v},#fff 55%) 38%,color-mix(in srgb,${v},#000 30%) 52%,color-mix(in srgb,${v},#fff 85%) 64%,${v} 100%)`;
+  if(st==='neon')return `radial-gradient(circle,#fff 0 18%,${v} 30%,#1a1719 66%)`;
+  return `linear-gradient(180deg,color-mix(in srgb,${v},#fff 75%) 0%,${v} 32%,color-mix(in srgb,${v},#000 38%) 55%,color-mix(in srgb,${v},#fff 45%) 72%,color-mix(in srgb,${v},#000 20%) 100%)`}
+// Recently used colours (the custom picker), kept apart from the page so they survive a template change
+const tcolHex=()=>{const a=hexRGB(tcol);return a?'#'+a.map(v=>v.toString(16).padStart(2,'0')).join(''):'#c4122f'};
+const RKEY='scraply-colours';let RECENT=[];try{RECENT=JSON.parse(localStorage.getItem(RKEY)||'[]').filter(hexRGB).slice(0,8)}catch(e){}
+function addRecent(c){c=c.toLowerCase();RECENT=[c,...RECENT.filter(x=>x!==c)].slice(0,8);try{localStorage.setItem(RKEY,JSON.stringify(RECENT))}catch(e){}}
 const PALS={
   denim:{n:'Denim',c:['#1f3460','#9fb6d8','#f4efe6','#6f86b0'],bg:['denim','polka_navy']},
   glam:{n:'Glam',c:['#0f0d0e','#e0218a','#d8b45a','#7d828c'],bg:['glitter_s','white']},
@@ -885,7 +956,7 @@ const TPL={
    ['s','heart_balloon',210,640,-10,2],['s','heart_balloon',880,600,10,1.6],['s','coupe',830,1390,8,1.7],['s','kiss',250,1450,-10,1.5],['s','star_glitter_g',890,880,12,1],
    ['t','hand','to you, always','#b3122a',540,1600,-4,1.1],['t','lbl','14 · 02','#b3122a',540,1810,-2,1]]}}},
   {n:'Birthday party',sw:'#f1eee9',sf:{story:{bg:['crumpled'],i:[
-   ['s','disco',880,230,0,2.2],['s','coupe',190,760,-12,1.8],['p','cut',560,620,540,830,0,1,'bw'],['s','hat_glitter',560,470,-8,1.6],['t','glit','30','#e98aa9',560,1270,-4,1.2],
+   ['s','disco',880,230,0,2.2],['s','coupe',190,760,-12,1.8],['p','cut',560,620,540,830,0,1,'bw'],['s','hat_glitter',560,470,-8,1.6],['t','glit','30','pink',560,1270,-4,1.2],
    ['t','rx','BIRTHDAY PARTY','',540,1490,-2,.95],['t','mas','SAT · 01 MAY 2026\n19:30\nSödermalm, Stockholm','',540,1660,0,1.1],['t','mas','dress code: pink & black','',540,1810,0,.85],['s','kiss',870,1790,-12,1.4],['s','star_chrome',170,1790,10,1.1]]}}},
   {n:'Foil balloons',sw:'#a9c4e6',sf:{story:{bg:['checker_blue'],i:[
    ['s','disco',230,150,0,2.6],['s','disco',620,90,0,1.7],['s','sparkler',900,220,0,2.2],['t','foilc','HAPPY\nBIRTHDAY','#5c6b86',520,600,-3,1.3],
@@ -987,7 +1058,9 @@ function inner(it){
       return `<b class="${t.k||''}" style="background:${t.bg};color:${t.fg};font-family:${RFONTS[Math.floor(r()*RFONTS.length)]};font-size:${fs}px;transform:rotate(${(r()*18-9).toFixed(1)}deg) translateY(${(r()*16-8).toFixed(1)}px);clip-path:${cutClip((it.seed||1)*31+(n++))};z-index:${Math.floor(r()*4)}">${esc(ch)}</b>`}).join('')}</div>`).join('')}</div>`}
   if(it.st==='cur'){const t=esc((it.txt||'').replace(/\n/g,' '));
     return `<div class="cur"><svg width="640" height="230" viewBox="0 0 640 230"><path id="cv${it.id}" d="M30 200Q320 0 610 200" fill="none"/><text font-family="Archivo Black" font-size="56" fill="${c}" text-anchor="middle"><textPath href="#cv${it.id}" startOffset="50%">${t}</textPath></text></svg></div>`}
-  return `<div class="tx ${it.st}" style="--c:${it.st==='pst'&&!it.c?'#fff17a':c}">${esc(it.txt||' ')}</div>`;
+  if(it.st==='glit')return glitHTML(it);
+  const cc=it.st==='pst'&&!it.c?'#fff17a':it.st==='chr'&&!inSpecial('chr',c)?'#9ea3ab':c;
+  return `<div class="tx ${it.st}" style="--c:${cc}">${esc(it.txt||' ')}</div>`;
 }
 function pagesHTML(d,s){let h='';
   if(d.sp===2){h=`<div class="pg" style="left:0;width:${d.w/2}px;height:${d.h}px;background:${BG[s.bg[0]][1]}"></div><div class="pg" style="left:${d.w/2}px;width:${d.w/2}px;height:${d.h}px;background:${BG[s.bg[1]][1]}"></div><div class="gut ${d.g}" style="left:${d.w/2-40}px;width:80px;height:${d.h}px"></div>`}
@@ -1079,7 +1152,7 @@ function syncUI(){
   if(it){$('#selbar [data-a=edge]').textContent='Edge: '+(cut?'die-cut':'flat');const fe=$('#ftb [data-a=edge]');fe.setAttribute('aria-pressed',!!cut);fe.setAttribute('aria-label','Die-cut edge: '+(cut?'on':'off'))}
   $('#sellab').textContent=it?`${NAMES[it.t]} selected. Drag the dot above to rotate, the corner to resize.`:'Click anything on the page to edit it. Click a text to rewrite it.';
   if(it&&it.t==='photo'){frame=it.f;fx=it.fx||'none'}
-  if(it&&it.t==='text'){tsty=it.st;if(it.c)tcol=it.c;$('#txt').value=it.txt;$('#txth').textContent='Selected text';$('#addtxt').textContent='Add as new text'}
+  if(it&&it.t==='text'){tsty=it.st;if(it.c){if(SPECIAL[it.st])svar[it.st]=it.c;else tcol=it.c}$('#txt').value=it.txt;$('#txth').textContent='Selected text';$('#addtxt').textContent='Add as new text'}
   else{$('#txth').textContent='New text';$('#addtxt').textContent='Add to page'}
   refreshPane();placeFtb();
 }
@@ -1111,8 +1184,15 @@ const PANE={
   txt(){once('txt',1,()=>{
     $('#tstyles').innerHTML=Object.entries(TSTY).map(([k,n])=>`<button data-s="${k}">${n}</button>`).join('');
     $('#words').innerHTML=WORDS.map(([w,s],i)=>`<button data-w="${i}">${esc(w)}</button>`).join('')});
-    once('tcols',DB.pal,()=>{$('#tcols').innerHTML=[...new Set([...PALS[DB.pal].c,...BASECOLS])].map(c=>`<button data-c="${c}" aria-label="Colour ${c}" style="background:${c}"></button>`).join('')});
-    press('#tstyles','s',tsty);press('#tcols','c',tcol)},
+    const sp=SPECIAL[tsty];
+    once('tcols',sp?tsty:DB.pal+'|plain',()=>{
+      $('#tcolh').textContent=sp?`${TSTY[tsty]} colours`:'Colour';$('#tmore').hidden=!!sp;
+      $('#tcols').classList.toggle('sp',!!sp);
+      $('#tcols').innerHTML=sp?sp.map(([n,v])=>`<button data-c="${v}" aria-label="${n}" title="${n}" style="background:${swatchBg(tsty,v)}"></button>`).join('')
+        :[...new Map([...PALS[DB.pal].c.map(c=>[c.toLowerCase(),c]),...BASECOLS.map(([,h])=>[h.toLowerCase(),h])]).values()].map(c=>`<button data-c="${c}" aria-label="${colName(c)}" title="${colName(c)}" style="background:${c}"></button>`).join('')});
+    once('trecent',RECENT.join(),()=>{$('#trecent').innerHTML=RECENT.map(c=>`<button data-c="${c}" aria-label="Recent colour ${c}" title="${c}" style="background:${c}"></button>`).join('');$('#trech').hidden=!RECENT.length});
+    if(!sp&&hexRGB(tcol))$('#tpick').value=tcolHex();
+    press('#tstyles','s',tsty);const cur=sp?svar[tsty]:tcol;press('#tcols','c',cur);press('#trecent','c',cur)},
   bg(){once('pals',1,()=>{$('#pals').innerHTML=Object.entries(PALS).map(([k,p])=>`<button data-pal="${k}"><span>${p.c.slice(0,4).map(c=>`<i style="background:${c}"></i>`).join('')}</span>${p.n}</button>`).join('')});
     press('#pals','pal',DB.pal);
     const d=sdef(),s=surf();
@@ -1219,11 +1299,11 @@ document.body.addEventListener('click',e=>{
   else if(b.dataset.tp)applyTpl(+b.dataset.tp);
   else if(b.dataset.fx){fx=b.dataset.fx;if(it&&it.t==='photo'){commit();it.fx=fx;changed(it)}else refreshPane()}
   else if(b.dataset.f){frame=b.dataset.f;if(it&&it.t==='photo'){commit();const fs=FSIZE[frame];if(fs){it.w=fs[0];it.h=fs[1]}else if(FSIZE[it.f]){it.w=260;it.h=280}it.f=frame;changed(it)}else refreshPane()}
-  else if(b.dataset.s){tsty=b.dataset.s;if(it&&it.t==='text'){commit();it.st=tsty;changed(it)}else refreshPane()}
-  else if(b.dataset.c){tcol=b.dataset.c;if(it&&it.t==='text'){commit();it.c=tcol;changed(it)}else refreshPane()}
+  else if(b.dataset.s){tsty=b.dataset.s;if(it&&it.t==='text'){commit();it.st=tsty;it.c=fitCol(tsty,it.c);changed(it)}else refreshPane()}
+  else if(b.dataset.c){const v=b.dataset.c;if(SPECIAL[tsty])svar[tsty]=v;else tcol=v;if(it&&it.t==='text'){commit();it.c=v;changed(it)}else refreshPane()}
   else if(b.dataset.bg){commit();surf().bg[+b.dataset.side]=b.dataset.bg;renderPages();refreshPane();save()}
   else if(b.dataset.pal){commit();const p=PALS[b.dataset.pal];DB.pal=b.dataset.pal;tcol=p.c[0];
-    for(const s of Object.values(P().surf)){s.bg=[p.bg[0],p.bg[1]];let i=0;for(const o of s.items)if(o.t==='text'&&o.st!=='rn'&&o.st!=='mas')o.c=p.c[i++%p.c.length]}render()}
+    for(const s of Object.values(P().surf)){s.bg=[p.bg[0],p.bg[1]];let i=0;for(const o of s.items)if(o.t==='text'&&o.st!=='rn'&&o.st!=='mas'&&!SPECIAL[o.st])o.c=p.c[i++%p.c.length]}render()}
   else if(b.dataset.cat){cat=b.dataset.cat;refreshPane()}
   else if(b.dataset.edge){DB.edge=b.dataset.edge;for(const P2 of Object.values(DB.data))for(const s2 of Object.values(P2.surf))for(const o of s2.items)delete o.edge;render()}
   else if(b.dataset.stk2)add({t:'sticker',k:b.dataset.stk2,...center()});
@@ -1232,7 +1312,7 @@ document.body.addEventListener('click',e=>{
   else if(b.dataset.corner)addCorner(b.dataset.corner);
   else if(b.dataset.clearq){const q=$('#q');if(cat!=='all'&&cat!=='emoji')cat='all';else q.value='';refreshPane();q.focus()}
   else if(b.dataset.pap)add({t:'paper',k:b.dataset.pap,w:340,h:300,...center()});
-  else if(b.dataset.w){const [w,s]=WORDS[+b.dataset.w];add({t:'text',st:s,c:s==='pst'?'':tcol,txt:w,seed:1,...center(),r:Math.round(Math.random()*8-4),s:DB.fmt==='story'?1.2:.8})}
+  else if(b.dataset.w){const [w,s]=WORDS[+b.dataset.w];add({t:'text',st:s,c:curCol(s),txt:w,seed:1,...center(),r:Math.round(Math.random()*8-4),s:DB.fmt==='story'?1.2:.8})}
   else if(b.dataset.a&&it){const a=b.dataset.a;
     if(a==='swap'){$('#swapf').click();return}
     if(a==='cutout'){cutout(it);return}
@@ -1245,7 +1325,12 @@ document.body.addEventListener('click',e=>{
     if(a==='del'){elOf(it)?.remove();surf().items=surf().items.filter(o=>o!==it);sel=null}
     select(sel);save()}
 });
-$('#addtxt').onclick=()=>add({t:'text',st:tsty,c:tsty==='pst'?'':tcol,txt:$('#txt').value||'hello',seed:1,...center(),r:0});
+/* Custom colour: live on the selected text while the picker moves (one undo step), kept and remembered when it closes */
+let pickOn=false;
+$('#tpick').addEventListener('input',e=>{const it=sel&&get(sel);tcol=e.target.value;if(it&&it.t==='text'&&!SPECIAL[it.st]){if(!pickOn){commit();pickOn=true}it.c=tcol;updItem(it)}});
+$('#tpick').addEventListener('change',e=>{const it=sel&&get(sel),v=e.target.value;tcol=v;
+  if(it&&it.t==='text'&&!SPECIAL[it.st]){if(!pickOn&&it.c!==v)commit();it.c=v;changed(it)}pickOn=false;addRecent(v);refreshPane()});
+$('#addtxt').onclick=()=>add({t:'text',st:tsty,c:curCol(tsty),txt:$('#txt').value||'hello',seed:1,...center(),r:0});
 $('#addframe').onclick=()=>{const [w,h]=FSIZE[frame]||[260,280];add({t:'photo',src:null,f:frame,fx,w,h,...center()})};
 // A torn corner goes into the next page corner in turn (top left, top right, bottom right, bottom left); r turns the triangle to fit it
 let cornerN=0;

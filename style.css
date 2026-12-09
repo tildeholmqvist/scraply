@@ -169,6 +169,10 @@ aside{background:var(--card);border:1px solid var(--line);border-radius:14px;pad
 textarea{width:100%;min-height:72px;border-radius:10px;border:1px solid var(--line);background:#ffffff08;padding:10px;font-size:16px;resize:vertical}
 .cols{display:flex;gap:6px;flex-wrap:wrap}.cols button{width:28px;min-height:28px;padding:0;border-radius:50%;border:1px solid #ffffff30}
 .cols button[aria-pressed=true]{outline:2px solid #fff;outline-offset:2px}
+.cols.sp button{width:34px;min-height:34px}
+.cpick{display:inline-flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--muted);cursor:pointer}
+.cpick input{width:28px;height:28px;padding:0;border:1px solid #ffffff30;border-radius:50%;background:none;cursor:pointer;overflow:hidden}
+.cpick input::-webkit-color-swatch-wrapper{padding:0}.cpick input::-webkit-color-swatch{border:0;border-radius:50%}.cpick input::-moz-color-swatch{border:0;border-radius:50%}
 .add{width:100%;margin-top:12px;background:#f4eff0;color:#0f0d0e;border-color:#f4eff0}
 .add:hover{background:var(--acc);color:#fff;border-color:var(--acc)}
 .note{font-size:13px;color:var(--muted);margin:10px 0 0}
@@ -304,7 +308,7 @@ footer b{font:italic 400 26px 'Bodoni Moda',serif;color:var(--ink);font-weight:4
 .pst::before{content:"";position:absolute;left:50%;top:-14px;width:110px;height:32px;margin-left:-55px;background:#e9dcbdd0;transform:rotate(-3deg)}
 .foilc{font:400 120px/1 'Bagel Fat One',cursive;letter-spacing:-.01em;padding:14px 18px;background:linear-gradient(180deg,color-mix(in srgb,var(--c),#fff 94%) 0%,color-mix(in srgb,var(--c),#fff 74%) 38%,color-mix(in srgb,var(--c),#fff 56%) 56%,color-mix(in srgb,var(--c),#fff 88%) 72%,color-mix(in srgb,var(--c),#fff 66%) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:3px color-mix(in srgb,var(--c),#000 30%);filter:drop-shadow(6px 0 0 #fff) drop-shadow(-6px 0 0 #fff) drop-shadow(0 6px 0 #fff) drop-shadow(0 -6px 0 #fff) drop-shadow(0 8px 8px #0004)}
 .bub{font:400 96px/1 'Archivo Black',sans-serif;color:var(--c);-webkit-text-stroke:16px #fff;paint-order:stroke fill;padding:16px;filter:drop-shadow(0 5px 6px #0003)}
-.chr{font:400 104px/1 'Archivo Black',sans-serif;background:linear-gradient(180deg,#fff 0%,#d6d8de 38%,#6f747e 52%,#f2f3f6 64%,#9ea3ab 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:2px #3a3d44;padding:8px;filter:drop-shadow(0 4px 4px #0004)}
+.chr{font:400 104px/1 'Archivo Black',sans-serif;background:linear-gradient(180deg,#fff 0%,color-mix(in srgb,var(--c),#fff 55%) 38%,color-mix(in srgb,var(--c),#000 30%) 52%,color-mix(in srgb,var(--c),#fff 85%) 64%,var(--c) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:2px color-mix(in srgb,var(--c),#000 62%);padding:8px;filter:drop-shadow(0 4px 4px #0004)}
 .bod{font:400 120px/.9 'Bodoni Moda',serif;color:var(--c);letter-spacing:-.025em;padding:6px}
 .heavy{font:400 100px/.86 'Archivo Black',sans-serif;color:var(--c);letter-spacing:-.04em;text-align:left;padding:4px}
 .groovy{font:400 120px/1 Shrikhand,cursive;color:var(--c);padding:14px 26px;text-shadow:5px 5px 0 #0f0d0e}
@@ -313,7 +317,13 @@ footer b{font:italic 400 26px 'Bodoni Moda',serif;color:var(--ink);font-weight:4
 .cond{font:400 170px/.82 'Bebas Neue',sans-serif;color:var(--c);padding:6px;letter-spacing:-.01em}
 .caps{font:400 30px/1.6 'Bodoni Moda',serif;letter-spacing:.38em;text-transform:uppercase;color:var(--c);padding:6px 4px 6px 16px}
 .foil{font:400 120px/1 'Bagel Fat One',cursive;letter-spacing:-.02em;padding:10px 14px;background:linear-gradient(180deg,color-mix(in srgb,var(--c),#fff 75%) 0%,var(--c) 32%,color-mix(in srgb,var(--c),#000 38%) 55%,color-mix(in srgb,var(--c),#fff 45%) 72%,color-mix(in srgb,var(--c),#000 20%) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:1.5px color-mix(in srgb,var(--c),#000 35%);filter:drop-shadow(0 5px 4px #0003)}
-.glit{font:400 220px/.9 Anton,sans-serif;padding:8px;background:radial-gradient(#fff 1.3px,transparent 2px) 0 0/8px 8px,radial-gradient(color-mix(in srgb,var(--c),#000 35%) 1.2px,transparent 2px) 4px 3px/9px 9px,var(--c);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 5px 4px #0003)}
+/* glitter: the SVG (glitHTML) draws the text; .gll is an invisible copy that gives the box its size */
+.glit{position:relative;font:400 220px/.9 Anton,sans-serif;padding:8px;filter:drop-shadow(0 5px 4px #0003)}
+.glit .gll{visibility:hidden}
+.glit svg{position:absolute;left:0;top:0;overflow:visible;white-space:pre}
+#items .glit .glh{animation:glint 2.6s ease-in-out infinite alternate}
+@keyframes glint{from{opacity:.3}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){#items .glit .glh{animation:none}}
 .rx{display:flex;flex-direction:column;align-items:center;gap:4px;filter:drop-shadow(0 3px 2px #0003) drop-shadow(0 8px 10px #0001)}.rx .row{display:flex;align-items:center}
 .rx b{display:inline-grid;place-items:center;min-width:.82em;height:1.18em;padding:0 .14em;margin:0 -.05em;font-weight:400;position:relative;line-height:1}
 .rx b.st{outline:2px dashed #ffffffb0;outline-offset:-7px}.rx b.sp{min-width:.42em;background:none!important}
