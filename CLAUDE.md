@@ -11,14 +11,40 @@ Plain HTML, CSS and JavaScript. No framework and no build step. Run it with VS C
 ## Key concepts in app.js
 - `FMT`: the formats (book, card, postcard, story) and their surfaces and pixel sizes
 - `TPL`: the templates per format. Each item is shorthand:
-  - `['s', stickerKey, x, y, rot, scale]`
+  - `['s', stickerKey, x, y, rot, scale, texts?]`
   - `['t', style, text, colour, x, y, rot, scale]`
   - `['p', frame, w, h, x, y, rot, scale, fx]`
   - `['x', paperKey, w, h, x, y, rot, shape]`
-- `STK` via `S_(key, category, tags, width, svg)`: around 160 inline SVG stickers. `FLAT` lists stickers that have no die-cut edge by default.
+- `STK` via `S_(key, category, tags, width, svg, opts)`: around 350 inline SVG stickers, grouped in blocks with a comment per theme. `CATS` lists the categories shown in the panel (including `quotes`, `zine` and `emoji`). `FLAT` lists stickers that have no die-cut edge by default.
+  - The newer packs (love, party, quotes, zine) sit in one `{ … }` block, `/* ===== STICKER PACKS ===== */`, with local helpers: `TX` (one text slot), `F` (font attributes), `GOLD`/`SILV` (metal gradients), `HTD` (halftone dots), `LEOP`, `GING`, `DENIM`, `TWILL` (patterns), `BOW`, `PATCH` (embroidered patch), `BOOT`, `MGLASS`, `ZBURST`. Zine stickers are black and white halftone with one colour accent.
+  - The same block also holds travel, Italy, New York, food and coffee (`coffee` category). More helpers there: `LG`/`CYL` (flat and cylinder gradients), `TPATH` (an editable slot on an arched path), `SLICE` (citrus slice), `LEMONB`, `ICED`/`ICE`/`LID` (iced drinks), `TIN`/`FISH` (fish tins), `TIK` (ticket), `BITS` (pearl sugar, seeds).
+  - Landmarks live in `LM` as `[viewBox, prefix => body]`. `LMS(key, prefix)` makes the sticker, and `STAMPT` puts a landmark in a perforated stamp with editable city, country and value. A new city stamp is one line: `S_('stamp_x','travel',tags,100,STAMPT(idPrefix,'eiffel',paper,sky1,sky2,ink),{txt:['CITY','COUNTRY','1,00']})`.
+  - Travel templates may default to the place their landmark shows (`PARIS` on the Eiffel stamp). Generic ones use `somewhere`, `BON VOYAGE` and the like.
+  - SVG ids must be unique across all stickers, since several live SVGs can share one page. Prefix them with something from the key.
+  - No brands, logos or known characters: make generic versions.
+  - Stickers with text pass `svg` as a function and the default texts in `opts.txt`:
+    ``S_('postmark','travel','tags',200,t=>sv('0 0 200 80',`…<text … data-s="0">${t[0]}</text><text … data-s="1">${t[1]}</text>`),{txt:['PAR AVION','01 JAN']})``
+  - Every editable `<text>` needs `data-s="slot"`. Two `<text>` with the same slot (a shadow copy, twin corners) both show that text.
+  - `t` arrives already escaped. Keep default texts generic: no names, places, dates or years. A template can set its own text instead.
+  - A slot may default to `''` and draw something else when empty (`wax_seal` shows a heart, `stamp_love` a small heart). Give such slots a max width in `opts.room`, since there is no default width to fit to.
+  - The item's own texts live in `it.tx` (array, `null` = default). Not `it.t`, which is the item type. Templates add them as a 7th element: `['s','wax_seal',x,y,rot,scale,['E&N']]`.
+  - `stkSVG(key, tx)` renders a sticker: it escapes the texts and squeezes any text longer than the default to the default's width (`textLength` + `lengthAdjust`), measured once the web fonts have loaded. `STK[key].svg` is always the default markup.
+  - Tapping a text sticker opens the inline editor (`openTed`) with one field per slot. An empty field means the default text. Panel thumbnails of text stickers get an "Aa" mark.
+  - Exceptions without `data-s`: stickers that lay their text out themselves (`q_findthing` uses ransom letters via `RANSOM`, `q_goodthings` repeats it along a heart path, `q_lucky` repeats it as a pattern). They still have `opts.txt` and the editor, but no width fitting.
+- Sticker panel: search matches the key, tags, category and default texts. Thumbnails not yet in the die-cut cache are drawn only when scrolled near (`stkIO`, IntersectionObserver on `.panes`).
+- Die-cut cache: stickers with a die-cut edge are drawn once through the SVG filter into a PNG (`DC`, `dcStage`, `dcThumb`). Custom texts get their own cache entry. The cache embeds Google Fonts so text renders in the right typeface.
 - `BG`: paper and backgrounds as `[name, cssBackground]`. In multi-layer backgrounds, put the colour in the last layer.
 - `TSTY`: text styles, each with a matching CSS class. `rx`, `rm` and `rn` are cut-out letters rendered per letter in `inner()`.
 - `PALS`: colour palettes. `FRAMES` and `FX`: photo frames and effects.
+  - Frames that need their own photo size are in `FSIZE` (`[w, h]` of the photo area). It is used when a frame is added and when a photo switches frames.
+  - Frames with parts around the photo (digital camera, music player, gold locket, postcard back) build their markup in `FDECO[frame](it, ph)`, where `ph` is the ready photo area. `film3` repeats one photo in three cells (`.f3`).
+  - Frames with text list their default texts in `FTX` (the music player: title and artist). Like text stickers, they keep the texts in `it.tx` and use the same inline editor (`slotsOf(it)`). Tapping the player text opens the editor. Tapping an empty photo opens the file picker.
+  - Avoid CSS class names already used by the hero (`.mp` is a hero card, so the music player uses `.mpl`).
+- Torn corners: paper items with `sh:'corner'` are a right triangle with a wavy torn edge (`cornerHTML`, `cornerClip`). The pattern layer sits inside a cream torn layer. `CORNERS` lists the patterns in the Paper panel. Clicking one places it in the next page corner in turn, and `r` (0/90/180/270) picks the corner. In templates: `['x','hearts',230,230,x,y,90,'corner']`.
+- Emoji (`/* ===== EMOJI ===== */`): Twemoji SVGs (CC-BY 4.0, credited in the footer) from jsdelivr `@twemoji/svg@15.0.0`. `EMO` lists about 260 emojis in groups as `'char name words|…'`. The panel loads images only when the Emoji category is opened.
+  - Picking an emoji fetches its SVG once (`loadEmo`), checks it, saves it in localStorage (`scraply-emoji`) and registers it as an ordinary sticker `STK['emo_<code>']`. Edges, scaling, rotating and PNG/PDF export then work as for any sticker.
+  - An `emo_` sticker missing from `STK` (for example from a shared link) shows a placeholder and is fetched again.
+  - `emoCode` builds the file name: hex code points joined by `-`, with FE0F dropped outside ZWJ sequences.
 - State: `DB` is saved in localStorage under `KEY`. Bump `KEY` when templates change so they reload.
 - Hero: the SCRAPLY cut-out letters get a random mix on every load (`HF` fonts, `HC` colour pairs).
 
