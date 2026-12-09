@@ -16,8 +16,12 @@ test('each preview names its template, and only nearby ones are rendered', async
     const n = await page.evaluate(f => TPL[f].length, f);
     const first = await page.evaluate(f => TPL[f][0].n, f);
     await expect(cap(page, f)).toHaveText(`${first} · 1/${n}`);
-    await expect(card(page, f).locator('.mini')).toHaveCount(3); // current + both neighbours (the last one, for ‹)
+    // at start only the current template is drawn
+    await expect(card(page, f).locator('.mini')).toHaveCount(1);
   }
+  // reaching for a carousel (focus here; hover or touch work the same) draws the neighbours too (the last one, for ‹)
+  await card(page, 'book').locator('.slide').first().focus();
+  await expect(card(page, 'book').locator('.mini')).toHaveCount(3);
 });
 
 test('clicking a preview opens the studio with exactly that template', async ({ page }, testInfo) => {

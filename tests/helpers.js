@@ -14,11 +14,11 @@ export function watchErrors(page) {
   return errors;
 }
 
-/** Opens Scraply and waits until the studio has rendered its first template. */
+/** Opens Scraply, scrolls to the studio (it is only built when it comes near) and waits for its first template. */
 export async function openStudio(page) {
   await page.goto('./', { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('#items .it').first()).toBeAttached();
   await page.locator('#studio').scrollIntoViewIfNeeded();
+  await expect(page.locator('#items .it').first()).toBeAttached();
 }
 
 /** True on the phone-sized project (the tool panel is a bottom sheet there). */

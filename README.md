@@ -64,7 +64,8 @@ Nothing is installed to run the site. A few libraries load from public CDNs, at 
 | [@imgly/background-removal](https://github.com/imgly/background-removal-js) | 1.4.5 | AI cut-out | jsDelivr (+ model from img.ly) | Pinned version* |
 | [@mediapipe/tasks-vision](https://ai.google.dev/edge/mediapipe) | 0.10.14 | Backup cut-out | jsDelivr (+ model v1 from Google Cloud Storage) | Pinned version* |
 | [Twemoji](https://github.com/jdecked/twemoji) (`@twemoji/svg`) | 15.0.0 | Emoji stickers (graphics CC-BY 4.0) | jsDelivr | Pinned version; each SVG is checked before use* |
-| [Google Fonts](https://fonts.google.com) | – | Typefaces (SIL Open Font License) | Google Fonts | Not possible* |
+| [Google Fonts](https://fonts.google.com) | – | The decorative typefaces (SIL Open Font License), requested after the first view | Google Fonts | Not possible* |
+| Self-hosted fonts | – | Instrument Sans, Instrument Serif and Courier Prime, and the hero letters' typefaces cut down to S C R A P L Y (SIL Open Font License) | This site (`assets/fonts`) | Same origin |
 
 \* Subresource Integrity only works for files that never change. The cut-out libraries load as ES modules with `import()`, which has no integrity option, and they fetch further files of their own. Google Fonts sends different CSS to different browsers. For these, the version is pinned instead.
 

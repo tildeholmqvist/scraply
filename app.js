@@ -8,6 +8,13 @@ function say(msg,kind='info'){const lab=document.getElementById('sellab'),t=docu
   clearTimeout(toastT);if(kind!=='error'&&!matchMedia('(max-width:700px)').matches){t.hidden=true;return}
   t.textContent=msg;t.className='toast'+(kind==='error'?' err':kind==='busy'?' busy':'');t.hidden=false;
   if(kind!=='busy')toastT=setTimeout(()=>{t.hidden=true},kind==='error'?7000:3500)}
+/* Work for below the fold waits until the hero is done: the first scroll, tap or key, or 3 s after load, whichever comes first.
+   (Bytes and work before the hero letters land delay them on slow phones.) A studio that wakes runs it at once. */
+const SOON=[];let soonOn=false;
+function soon(fn){if(soonOn)setTimeout(fn,0);else SOON.push(fn)}
+function soonGo(){if(soonOn)return;soonOn=true;for(const fn of SOON.splice(0))setTimeout(fn,0)}
+for(const ev of ['scroll','pointerdown','keydown','touchstart','wheel'])addEventListener(ev,soonGo,{once:true,passive:true,capture:true});
+addEventListener('load',()=>setTimeout(soonGo,3000),{once:true});
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function rng(seed){let t=seed>>>0;return()=>{t+=0x6D2B79F5;let r=Math.imul(t^t>>>15,1|t);r^=r+Math.imul(r^r>>>7,61|r);return((r^r>>>14)>>>0)/4294967296}}
 function wavy(w,h,amp=10,step=34){const p=[],n=v=>v.toFixed(1),b=(t,len)=>amp*Math.sin(t/len*Math.PI*2*Math.round(len/step));
@@ -655,9 +662,10 @@ const vbAR=svg=>{const v=((svg.match(/viewBox="([^"]+)"/)||[])[1]||'0 0 1 1').sp
 const svgBody=svg=>w=>{const h=w*vbAR(svg);return{h,body:svg.replace('<svg ',`<svg width="${w}" height="${h}" overflow="visible" `)}};
 const srcIds=new Map(),srcId=src=>srcIds.get(src)||(srcIds.set(src,'u'+srcIds.size),srcIds.get(src));
 let dcPause=false; // true while a sticker's text is being typed: show the live filter, don't rasterize every keystroke
+let dcMini=false;  // true while a template mini is drawn: use a cached PNG if there is one, but never queue a rasterization for a mini
 function dcStage(key,w,live,make){const c=DC.get(key);
   if(c&&c.url)return `<div class="stkp" style="width:${w}px;height:${c.h}px"><img src="${c.url}" alt="" style="left:${-c.p}px;top:${-c.p}px;width:${w+2*c.p}px"></div>`;
-  const queue=!c&&!dcPause;if(queue)dcJob(key,w,make);
+  const queue=!c&&!dcPause&&!dcMini;if(queue)dcJob(key,w,make);
   return `<div class="stkc"${queue||(c&&!c.fail)?` data-dc="${key}"`:''} style="width:${w}px">${live}</div>`}
 
 /* =============== STICKER TEXT =============== */
@@ -677,11 +685,13 @@ function stkSVG(k,tx){const s=STK[k];if(!s.fn||!tx)return s.svg;
       if(w>lim+.5){const tgt=el.querySelector('textPath')||el;tgt.setAttribute('textLength',lim.toFixed(1));tgt.setAttribute('lengthAdjust','spacingAndGlyphs');fitted=true}}
     if(fitted)svg=box.innerHTML}
   FIT.set(key,svg);return svg}
-// Fonts only used inside stickers aren't requested until something draws them, so load exactly the faces sticker texts use before measuring
-addEventListener('load',()=>{const faces=new Set();
+// Fonts only used inside stickers aren't requested until something draws them, so load exactly the faces sticker texts use before measuring.
+// Runs once, when the studio wakes (the full font stylesheet has to be in first, or document.fonts.load finds no faces).
+let stkFontsOn=false;
+function stickerFonts(){if(stkFontsOn)return;stkFontsOn=true;gfAll().then(()=>{const faces=new Set();
   for(const s of Object.values(STK))if(s.fn)for(const m of s.svg.matchAll(/<text([^>]*)>/g)){const a=m[1],g=n=>(a.match(new RegExp(n+'="([^"]+)"'))||[])[1];const fam=g('font-family');if(fam)faces.add(`${g('font-style')||'normal'} ${g('font-weight')||'400'} 16px "${fam.split(',')[0]}"`)}
   Promise.all([...faces].map(f=>document.fonts.load(f).catch(()=>{}))).then(()=>document.fonts.ready).then(()=>{fontsOK=true;FIT.clear();DEFW.clear();
-    for(const it of surf().items)if(it.t==='sticker'&&ownTx(it))updItem(it)})});
+    for(const it of surf().items)if(it.t==='sticker'&&ownTx(it))updItem(it)})})}
 function dcThumb(key,w,live,make){const c=DC.get(key);
   if(c&&c.url)return `<img class="dct" src="${c.url}" alt="" style="width:${w+2*c.p}px;margin:${-c.p}px">`;
   if(!c)dcJob(key,w,make);
@@ -707,7 +717,7 @@ async function fontFaces(body){
   const fams=new Set();for(const m of body.matchAll(/font-family="([^"]+)"/g))for(const f of m[1].split(','))fams.add(f.trim().replace(/['"]/g,''));
   if(!fams.size)return '';
   // the stylesheet <link> has crossorigin, so this fetch can reuse the cached CORS response
-  const css=await(gfCss||(gfCss=fetch(document.querySelector('link[rel=stylesheet][href*="fonts.googleapis"]').href).then(r=>{if(!r.ok)throw new Error('fonts css '+r.status);return r.text()}).catch(e=>{gfCss=null;throw e})));
+  const css=await(gfCss||(gfCss=fetch(GF_ALL).then(r=>{if(!r.ok)throw new Error('fonts css '+r.status);return r.text()}).catch(e=>{gfCss=null;throw e})));
   const faces=css.split('/*').map(b=>({sub:b.slice(0,b.indexOf('*/')).trim(),face:b.slice(b.indexOf('@font-face'))})).filter(b=>b.face.startsWith('@font-face'));
   const out=[];
   for(const fam of fams){const mine=faces.filter(b=>(b.face.match(/font-family:\s*'([^']+)'/)||[])[1]===fam),use=mine.some(b=>b.sub==='latin')?mine.filter(b=>b.sub==='latin'):mine;
@@ -1069,16 +1079,23 @@ function pagesHTML(d,s){let h='';
   return h;
 }
 function renderPages(){$('#pages').innerHTML=pagesHTML(sdef(),surf())}
-function miniHTML(fmt,ti){const d=FMT[fmt].s[0],P2=build(fmt,ti),s=P2.surf[d.k];
-  return `<div class="mini ${fmt}" style="width:${d.w}px;height:${d.h}px">${pagesHTML(d,s)}${[...s.items].sort((a,b)=>a.z-b.z).map(it=>`<div class="it" style="transform:${tf(it)};--s:${it.s}">${inner(it)}</div>`).join('')}</div>`}
+function miniHTML(fmt,ti){const d=FMT[fmt].s[0],P2=build(fmt,ti),s=P2.surf[d.k];dcMini=true;
+  try{return `<div class="mini ${fmt}" style="width:${d.w}px;height:${d.h}px">${pagesHTML(d,s)}${[...s.items].sort((a,b)=>a.z-b.z).map(it=>`<div class="it" style="transform:${tf(it)};--s:${it.s}">${inner(it)}</div>`).join('')}</div>`}finally{dcMini=false}}
 const itemHTML=it=>`<div class="it${it.id===sel?' sel':''}" data-id="${it.id}" style="transform:${tf(it)};--s:${it.s};z-index:${it.z}">${inner(it)}${HANDLES}</div>`;
+/* =============== STUDIO START ===============
+   Nothing in the studio is built at page start. The first render (page, panels, die-cut stickers, the typefaces they use) waits until
+   the studio comes within 300 px of the viewport (and soon() has run), or until something needs it sooner (a format or a template picked,
+   a share link, undo). */
+let awake=false;
+const studioIO=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))soon(()=>{if(!awake)render()})},{rootMargin:'0px 0px 300px 0px'});
+function wake0(){if(awake)return;awake=true;studioIO.disconnect();soonGo();gfAll();stickerFonts()}
 const elOf=it=>itemsEl.querySelector(`[data-id="${it.id}"]`);
 function renderItems(){itemsEl.innerHTML=[...surf().items].sort((a,b)=>a.z-b.z).map(itemHTML).join('')}
 /* Small changes touch only the item that changed. render() rebuilds everything and is kept for format, spread, template, palette and undo. */
 function updItem(it){const el=elOf(it);if(!el)return renderItems();el.style.transform=tf(it);el.style.setProperty('--s',it.s);el.style.zIndex=it.z;el.innerHTML=inner(it)+HANDLES}
 function addEl(it){itemsEl.insertAdjacentHTML('beforeend',itemHTML(it))}
 function restack(){for(const it of surf().items){const el=elOf(it);if(el)el.style.zIndex=it.z}}
-function render(){
+function render(){wake0();
   stage.className='stage '+DB.fmt;
   renderPages();renderItems();
   $('#fname').textContent=FMT[DB.fmt].n;
@@ -1259,15 +1276,8 @@ new IntersectionObserver(([en])=>{document.body.classList.toggle('instudio',en.i
 for(const el of $$('[data-stk]'))el.innerHTML=STK[el.dataset.stk].svg;
 $$('.cut .L').forEach((el,i)=>el.style.clipPath=cutClip(i*53+11));
 /* hero letters: cut shapes, recut on click, gentle parallax */
-const HF=['Shrikhand',"'Bagel Fat One'","'Bodoni Moda'","Anton","'Instrument Serif'","'Archivo Black'","'Courier Prime'","'Playfair Display'","'Bebas Neue'","'Abril Fatface'","'DM Serif Display'"];
-const HC=[['#1d3fd8','#ffe600'],['#ffe600','#0f0d0e'],['#ff3d8b','#fff'],['#c6f432','#0f0d0e'],['#ff6a13','#fff'],['#fff','#1d3fd8'],['#0f0d0e','#ff73b3'],['#c9b6ff','#B0102A'],['#e8342c','#ffe600'],['#f4efe6','#0f0d0e']];
-/* new mix of cut-outs on every visit: unique colour pair per letter, no two neighbours in the same typeface */
-{const pairs=[...HC].sort(()=>Math.random()-.5);let prev='';
- $$('.L2').forEach((el,i)=>{let f;do{f=HF[Math.floor(Math.random()*HF.length)]}while(f===prev);prev=f;const c=pairs[i%pairs.length];
-  el.style.fontFamily=f;el.style.fontStyle=/Serif|Bodoni|Playfair/.test(f)&&Math.random()<.5?'italic':'normal';el.style.fontWeight=/Courier|Playfair/.test(f)?'700':'400';
-  el.style.backgroundColor=c[0];el.style.color=c[1];el.style.outline=c[0]==='#fff'||c[0]==='#f4efe6'?'1px solid #0f0d0e14':'none';
-  el.style.textTransform=el.textContent==='L'||Math.random()<.65?'uppercase':'lowercase';el.style.setProperty('--r',(Math.random()*12-6).toFixed(1)+'deg');el.style.setProperty('--y',Math.round(Math.random()*16-8)+'px')})}
-$$('.L2').forEach((el,i)=>{el.style.clipPath=cutClip(Math.floor(Math.random()*99999));el.addEventListener('click',()=>{
+/* the first mix (fonts, colours, cut shapes) is made by the inline script after the hero in index.html, which also defines HF and HC */
+$$('.L2').forEach(el=>{el.addEventListener('click',()=>{gfAll();
   const c=HC[Math.floor(Math.random()*HC.length)];el.style.fontFamily=HF[Math.floor(Math.random()*HF.length)];el.style.fontStyle=Math.random()<.3?'italic':'normal';
   el.style.backgroundColor=c[0];el.style.color=c[1];el.style.clipPath=cutClip(Math.floor(Math.random()*9999));el.classList.remove('re');void el.offsetWidth;el.classList.add('re')})});
 const hero=$('#hero'),pws=$$('.pw');
@@ -1431,8 +1441,18 @@ $('#dlall').onclick=async()=>{const keep=P().cur,urls=[],ks=order();expBusy(true
 
 /* =============== FONT LOADING ===============
    Text, stickers and the die-cut cache use web fonts. If they take more than a moment, say so; if some fail, say that text may look plainer. */
-{const fl=$('#fload');let done=false;const t0=setTimeout(()=>{if(!done)fl.hidden=false},500);
- const fin=()=>{if(done)return;done=true;clearTimeout(t0);const bad=[...document.fonts].some(f=>f.status==='error')||!document.fonts.check('16px "Instrument Sans"');
+// Every typeface (text styles, templates, stickers). The page's own three and the hero letters are self-hosted (index.html <head>);
+// the rest come from Google Fonts when the formats or the studio come near, or a hero letter is recut. gfAll resolves when they're in.
+// GF_ALL lists every family: the die-cut cache reads it to embed sticker fonts. GF_DECO is the stylesheet the page loads.
+const GF_FAMS={...GF_FAM,Archivo:'Archivo:wght@400;600;700',Caveat:'Caveat:wght@600','Mrs Saint Delafield':'Mrs+Saint+Delafield','Special Elite':'Special+Elite',Yellowtail:'Yellowtail'};
+const gfURL=fams=>GF+fams.map(f=>'family='+GF_FAMS[f]).join('&')+'&display=swap';
+const GF_ALL=gfURL(Object.keys(GF_FAMS)),GF_DECO=gfURL(Object.keys(GF_FAMS).filter(f=>!['Instrument Sans','Instrument Serif','Courier Prime'].includes(f)));
+let gfAllP=null;
+function gfAll(){return gfAllP||(gfAllP=new Promise(ok=>soon(()=>{const l=document.createElement('link');l.rel='stylesheet';l.crossOrigin='anonymous';l.href=GF_DECO;
+  l.onload=l.onerror=()=>ok();document.head.appendChild(l)})))}
+{const fl=$('#fload');let done=false,failed=false;const t0=setTimeout(()=>{if(!done)fl.hidden=false},500);
+ document.fonts.addEventListener('loadingerror',()=>{failed=true});
+ const fin=()=>{if(done)return;done=true;clearTimeout(t0);const bad=failed||!document.fonts.check('16px "Instrument Sans"');
    if(!bad){fl.hidden=true;return}fl.textContent='Some typefaces couldn’t load, so text may look plainer. Check your connection and reload.';fl.classList.add('warn');fl.hidden=false};
  document.fonts.ready.then(fin);setTimeout(fin,15000)}
 
@@ -1554,23 +1574,26 @@ for(const card of $$('.fm')){const f=card.dataset.fmt,d=FMT[f].s[0],n=TPL[f].len
     +`<div class="dots">${TPL[f].map((t,i)=>`<button tabindex="-1" data-dot="${i}" aria-label="Show ${esc(t.n)}"></button>`).join('')}</div>`
     +`<span class="cap" aria-hidden="true"></span></div>`;
   const track=vis.querySelector('.track'),slides=[...track.children],dots=[...vis.querySelectorAll('[data-dot]')],cap=vis.querySelector('.cap');
-  let cur=0,live=false,tm=null,inside=false,overCtl=false,raf=0;
+  let cur=0,live=false,warm=false,tm=null,inside=false,overCtl=false,raf=0;
   const mod=i=>(i%n+n)%n,dist=(a,b)=>Math.min(mod(a-b),mod(b-a));
   // every mini shares one scale, set as CSS variables on the card
   const size=()=>{const W=vis.clientWidth,H=vis.clientHeight,pt=32,pb=coarseMQ.matches?46:30,k=Math.min(W*.76/d.w,(H-pt-pb-8)/d.h);
     for(const [v,x] of [['--k',k],['--mw',d.w*k+'px'],['--mh',d.h*k+'px'],['--pt',pt+'px'],['--pb',pb+'px']])vis.style.setProperty(v,x);
     track.scrollLeft=cur*track.clientWidth};
   new ResizeObserver(size).observe(vis);
-  // render the current template and its neighbours (wrapping, so ‹ on the first is ready too); drop minis further away
+  // render the current template; once someone reaches for the carousel (hover, focus, touch) also its neighbours
+  // (wrapping, so ‹ on the first is ready too). Minis further away are dropped.
   const paint=()=>{if(!live)return;slides.forEach((s,i)=>{const st=s.querySelector('.mstack'),dd=dist(i,cur);
-    if(dd<=1&&!st.firstChild)st.innerHTML=miniHTML(f,i);else if(dd>2&&st.firstChild)st.textContent=''})};
+    if((dd===0||warm&&dd<=1)&&!st.firstChild)st.innerHTML=miniHTML(f,i);else if(dd>2&&st.firstChild)st.textContent=''})};
+  const warmUp=()=>{if(warm)return;warm=true;paint()};
+  for(const ev of ['pointerenter','focusin','touchstart'])vis.addEventListener(ev,warmUp,{passive:true});
   const setCur=i=>{cur=mod(i);cap.textContent=`${TPL[f][cur].n} · ${cur+1}/${n}`;
     dots.forEach((x,j)=>x.setAttribute('aria-current',j===cur));slides.forEach((s,j)=>s.tabIndex=j===cur?0:-1);paint()};
   // one step glides; wrapping round or jumping several steps cuts straight there instead of flying past unrendered slides
-  const go=(i,focus)=>{const j=mod(i),jump=stillMQ.matches||Math.abs(j-cur)>1;setCur(j);
+  const go=(i,focus)=>{warm=true;const j=mod(i),jump=stillMQ.matches||Math.abs(j-cur)>1;setCur(j);
     track.scrollTo({left:j*track.clientWidth,behavior:jump?'auto':'smooth'});if(focus)slides[j].focus({preventScroll:true})};
   // a swipe (or any scroll) moves the dots and the caption along
-  track.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;const i=Math.round(track.scrollLeft/track.clientWidth);if(i!==cur)setCur(i)})},{passive:true});
+  track.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;const i=Math.round(track.scrollLeft/track.clientWidth);if(i!==cur){warm=true;setCur(i)}})},{passive:true});
   track.addEventListener('keydown',e=>{const j={ArrowRight:cur+1,ArrowLeft:cur-1,Home:0,End:n-1}[e.key];if(j===undefined)return;e.preventDefault();e.stopPropagation();go(j,true);start()});
   vis.querySelector('.prev').onclick=()=>go(cur-1);vis.querySelector('.next').onclick=()=>go(cur+1);
   dots.forEach((x,i)=>x.onclick=()=>go(i));
@@ -1584,7 +1607,7 @@ for(const card of $$('.fm')){const f=card.dataset.fmt,d=FMT[f].s[0],n=TPL[f].len
     tilt(`rotateX(${(-y*10).toFixed(1)}deg) rotateY(${(x*14).toFixed(1)}deg)`)});
   for(const c of vis.querySelectorAll('.nav,.dots')){c.addEventListener('pointerenter',()=>{overCtl=true;stop();tilt('')});c.addEventListener('pointerleave',()=>{overCtl=false;start()})}
   card.addEventListener('offscreen',stop);seen.observe(card);
-  vis.addEventListener('near',()=>{live=true;paint()});nearIO.observe(vis);
+  vis.addEventListener('near',()=>soon(()=>{live=true;gfAll();paint()}));nearIO.observe(vis);
   setCur(0);
 }
-render();
+studioIO.observe($('#studio'));
