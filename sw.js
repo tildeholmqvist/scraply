@@ -4,7 +4,7 @@
    The app shell is served from the cache first, so a new version only reaches people when this file changes:
    the browser sees a different sw.js, installs it next to the old one, and the page offers "New version available – Refresh".
    CI checks this on pull requests. */
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = 'v2';
 const SHELL = 'scraply-shell-' + CACHE_VERSION;
 // Libraries, Google Fonts and the AI cut-out models, kept across versions: their URLs are pinned, so they never go stale,
 // and the cut-out model is big enough that nobody should download it twice.
@@ -67,22 +67,34 @@ async function local(req, url) {
     try { return await fetch(req); }
     catch { return (await shell.match(new URL('404.html', scope()).href)) || Response.error(); }
   }
-  return (await shell.match(req)) || fetch(req);
+  return (await shell.match(req)) || fetch(req).catch(() => offline(req));
 }
 
 async function cacheFirst(req) {
   const cache = await caches.open(CDN), hit = await cache.match(req);
   if (hit) return hit;
-  const res = await fetch(req);
-  keep(cache, req, res);
-  return res;
+  try {
+    const res = await fetch(req);
+    keep(cache, req, res);
+    return res;
+  } catch { return offline(req); }
 }
 
 async function staleWhileRevalidate(req, e) {
   const cache = await caches.open(CDN), hit = await cache.match(req);
-  const fresh = fetch(req).then(res => { keep(cache, req, res); return res; });
-  if (hit) { e.waitUntil(fresh.catch(() => {})); return hit; }
-  return fresh;
+  // a background refresh that fails (offline) is fine: the cached copy stays
+  const fresh = fetch(req).then(res => { keep(cache, req, res); return res; }, () => null);
+  if (hit) { e.waitUntil(fresh); return hit; }
+  return (await fresh) || offline(req);
+}
+
+// Offline and not cached. Answer instead of failing the request, which the browser reports as a network error:
+// an empty stylesheet for Google Fonts (the page keeps its fallback typefaces), else a plain 503 that the page's own
+// error handling turns into a friendly message (export, cut-out, emoji).
+function offline(req) {
+  if (new URL(req.url).hostname === 'fonts.googleapis.com')
+    return new Response('/* offline: Google Fonts load when you are back online */', { headers: { 'content-type': 'text/css; charset=utf-8' } });
+  return new Response('', { status: 503, statusText: 'Offline' });
 }
 
 // Only readable, successful responses are kept. Opaque ones (no CORS) would cost megabytes of quota each.

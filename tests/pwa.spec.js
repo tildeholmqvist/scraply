@@ -32,6 +32,19 @@ test('the manifest is valid and every page links it', async ({ page, request }) 
     const [w, h] = await page.evaluate(async src => { const i = new Image(); i.src = src; await i.decode(); return [i.naturalWidth, i.naturalHeight]; }, ic.src);
     expect(`${w}x${h}`).toBe(size);
   }
+  // every icon loads (an SVG icon failed in Chrome's manifest check, so there is none)
+  for (const ic of m.icons) {
+    expect(ic.type).toBe('image/png');
+    expect((await request.get(ic.src)).status(), ic.src).toBe(200);
+  }
+  // screenshots for the richer install dialog: one wide (desktop), one without form_factor (phone), each the stated size
+  expect(m.screenshots.map(s => s.form_factor || 'narrow').sort()).toEqual(['narrow', 'wide']);
+  for (const sc of m.screenshots) {
+    expect(sc.label.length, sc.src).toBeGreaterThan(10);
+    const [w, h] = await page.evaluate(async src => { const i = new Image(); i.src = src; await i.decode(); return [i.naturalWidth, i.naturalHeight]; }, sc.src);
+    expect(`${w}x${h}`, sc.src).toBe(sc.sizes);
+    expect(sc.form_factor === 'wide' ? w > h : h > w, sc.src).toBe(true);
+  }
   for (const p of ['./', 'privacy.html', 'no-such-page']) {
     await page.goto(p);
     const href = await page.locator('link[rel=manifest]').getAttribute('href');
@@ -145,4 +158,29 @@ test('offline, the emoji panel and an emoji not used before say what to do', asy
   await page.locator('#stks [data-emo="🥐"]').click();
   await expect(page.locator('#toast')).toContainText('You’re offline, and this emoji hasn’t been used on this device yet');
   await context.setOffline(false);
+});
+
+test('offline, the service worker answers every request without console errors', async ({ page, context }) => {
+  // Headless Chromium does not pass the worker's own "Uncaught (in promise)" and "FetchEvent … network error" lines to Playwright,
+  // but a request the worker fails shows up on the page as "Failed to load resource". Offline, there must be none of either.
+  const errors = [];
+  page.on('console', m => { if (m.type() === 'error') errors.push(`page: ${m.text()} ${m.location().url || ''}`); });
+  page.on('pageerror', e => errors.push(`page: ${e.message}`));
+  const watch = w => w.on('console', m => { if (m.type() === 'error') errors.push(`sw.js: ${m.text()}`); });
+  context.on('serviceworker', watch);
+  await install(page);
+  context.serviceWorkers().forEach(watch);
+  await context.setOffline(true);
+  await page.reload({ waitUntil: 'load' });
+  // the studio wakes and asks for the Google Fonts, which were never cached
+  await page.locator('#studio').scrollIntoViewIfNeeded();
+  await expect(page.locator('#items .it').first()).toBeAttached();
+  await page.evaluate(() => gfAll());
+  // the Google Fonts stylesheet comes back empty, so the page keeps its fallback typefaces instead of failing
+  expect(await page.evaluate(GF => fetch(GF, { mode: 'cors' }).then(r => [r.status, r.headers.get('content-type')]), await page.evaluate(() => GF_DECO))).toEqual([200, 'text/css; charset=utf-8']);
+  await page.goto('privacy.html', { waitUntil: 'load' });
+  await page.goto('./no-such-page', { waitUntil: 'load' });
+  await page.waitForTimeout(500);
+  await context.setOffline(false);
+  expect(errors).toEqual([]);
 });

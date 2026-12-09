@@ -58,6 +58,7 @@ Plain HTML, CSS and JavaScript. No framework and no build step: the files in the
 | `sw.js` | The service worker: keeps the app on the device so it opens offline, and caches CDN files after their first use. **Bump `CACHE_VERSION` in it on every deploy** |
 | `assets/` | Favicons, app icons (192, 512 and a maskable 512), self-hosted fonts and the social sharing image (`og-image.png`, 1200×630) |
 | `tools/app-icon.html` | The source of the app icons. Open it with `?size=512` (add `&mask=1` for the maskable one) and screenshot the square |
+| `tools/screenshots.mjs` | Makes the install-dialog screenshots in `assets/screenshots/` (1280×800 desktop, 750×1334 phone). Run `node tools/screenshots.mjs` while `npm start` is running |
 | `tools/og-image.html` | The source of the sharing image. Open it in Chrome at 1200×630 and screenshot it to make a new one |
 | `sitemap.xml`, `robots.txt` | For search engines |
 | `tests/` | Playwright tests, and `serve.js`, a small static server the tests use |
