@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Anton&family=Archivo+Black&family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;1,6..96,400&family=Courier+Prime:wght@400;700&family=Instrument+Serif:ital@0;1&family=Mrs+Saint+Delafield&family=Playfair+Display:ital,wght@1,800&display=block">
+<style>
+*{box-sizing:border-box}
+body{margin:0}
+.og{position:relative;width:1200px;height:630px;overflow:hidden;background:#fbf8f3;font-family:'Instrument Serif',serif}
+.og::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;mix-blend-mode:multiply;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .45 0 0 0 0 .42 0 0 0 .18 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.word{position:absolute;left:70px;top:150px;display:flex;align-items:flex-end;gap:6px;font-size:118px;line-height:1}
+.L{display:inline-block;padding:.06em .16em .1em;filter:drop-shadow(0 6px 6px #0f0d0e33)}
+.tag{position:absolute;left:78px;top:340px;font-size:64px;color:#0f0d0e;letter-spacing:-.01em}
+.tag em{color:#B0102A}
+.sub{position:absolute;left:80px;top:432px;font:400 22px/1.45 'Courier Prime',monospace;color:#4a4346;max-width:520px}
+.url{position:absolute;left:80px;bottom:46px;font:700 18px 'Courier Prime',monospace;color:#0f0d0e;letter-spacing:.04em}
+.url::before{content:"";display:inline-block;width:34px;height:2px;background:#B0102A;vertical-align:middle;margin-right:14px}
+.paper{position:absolute;right:40px;top:58px;width:400px;height:470px;background:#c9a77c;transform:rotate(4deg);filter:drop-shadow(0 10px 12px #0003)}
+.pola{position:absolute;right:92px;top:84px;width:330px;padding:18px 18px 74px;background:#fff;transform:rotate(-5deg);filter:drop-shadow(0 14px 16px #0f0d0e40)}
+.pola .ph{height:300px;background:radial-gradient(circle at 70% 28%,#ffe9a8 0 9%,transparent 26%),linear-gradient(180deg,#f6b4c2 0%,#f7cf9f 46%,#6aa6d8 47%,#2f6fb4 100%)}
+.pola b{position:absolute;left:0;right:0;bottom:10px;text-align:center;font:400 64px 'Mrs Saint Delafield',cursive;color:#B0102A}
+.tape{position:absolute;width:140px;height:40px;background:#efe2c4d9;box-shadow:0 1px 2px #0002}
+.stamp{position:absolute;right:60px;bottom:56px;width:118px;height:142px;background:#fff;padding:9px;transform:rotate(9deg);filter:drop-shadow(0 6px 8px #0003);
+  outline:7px dotted #fbf8f3;outline-offset:-4px}
+.stamp div{height:100%;background:#F6D9DF;display:grid;place-items:center;color:#B0102A;font:400 54px/1 'Bodoni Moda',serif;font-style:italic}
+.stamp small{position:absolute;left:14px;bottom:13px;font:700 11px 'Courier Prime',monospace;color:#B0102A}
+.heart{position:absolute;right:430px;top:470px;width:64px;transform:rotate(-14deg);filter:drop-shadow(0 4px 4px #0003)}
+</style></head><body>
+<div class="og" id="og">
+  <div class="paper" id="paper"></div>
+  <div class="pola"><div class="ph"></div><b>summer</b></div>
+  <div class="tape" style="right:190px;top:62px;transform:rotate(-8deg)"></div>
+  <div class="stamp"><div>s</div><small>1,00</small></div>
+  <div class="word" id="word"></div>
+  <p class="tag" style="margin:0">your life, <em>edited.</em></p>
+  <p class="sub" style="margin:0">Scrapbook books, cards, postcards and stories made from your own photos.</p>
+  <div class="url">tildeholmqvist.github.io/scraply</div>
+  <svg class="heart" viewBox="0 0 64 58"><path d="M32 56C10 40 2 30 2 18A15 15 0 0 1 32 10a15 15 0 0 1 30 8c0 12-8 22-30 38Z" fill="#B0102A" stroke="#fff" stroke-width="4"/></svg>
+</div>
+<script>
+// cut-out letters in the hero's colour pairs, each with a jagged scissor-cut edge
+const L=[['S',"'Bodoni Moda'",'normal',400,'#1d3fd8','#ffe600',-4,6],['c',"'Instrument Serif'",'italic',400,'#ffe600','#0f0d0e',3,0],['R','Anton','normal',400,'#ff3d8b','#fff',-2,-10],
+ ['A',"'Archivo Black'",'normal',400,'#c6f432','#0f0d0e',5,4],['p',"'Courier Prime'",'normal',700,'#ff6a13','#fff',-5,10],['L',"'Playfair Display'",'italic',800,'#fff','#1d3fd8',2,-2],['y',"'Bodoni Moda'",'italic',400,'#c9b6ff','#B0102A',6,-6]];
+let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+const cut=()=>{const p=[];for(let i=0;i<=8;i++)p.push(`${i*12.5}% ${(r()*4).toFixed(1)}%`);for(let i=0;i<=8;i++)p.push(`${100-r()*4}% ${i*12.5}%`);for(let i=8;i>=0;i--)p.push(`${i*12.5}% ${100-r()*4}%`);for(let i=8;i>=0;i--)p.push(`${(r()*4).toFixed(1)}% ${i*12.5}%`);return `polygon(${p.join(',')})`};
+document.getElementById('word').innerHTML=L.map(([c,f,st,w,bg,fg,rot,y])=>`<span class="L" style="font-family:${f};font-style:${st};font-weight:${w};background:${bg};color:${fg};transform:rotate(${rot}deg) translateY(${y}px);clip-path:${cut()};${bg==='#fff'?'outline:1px solid #0f0d0e14;':''}">${c}</span>`).join('');
+document.getElementById('paper').style.clipPath=(()=>{const p=[];for(let i=0;i<=20;i++)p.push(`${i*5}% ${(r()*3).toFixed(1)}%`);for(let i=0;i<=20;i++)p.push(`${100-r()*3}% ${i*5}%`);for(let i=20;i>=0;i--)p.push(`${i*5}% ${100-r()*3}%`);for(let i=20;i>=0;i--)p.push(`${(r()*3).toFixed(1)}% ${i*5}%`);return `polygon(${p.join(',')})`})();
+</script>
+</body></html>

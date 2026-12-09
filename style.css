@@ -122,7 +122,7 @@ nav .go{border:1px solid var(--ink);padding:9px 18px;border-radius:999px}nav .li
 .ted textarea{width:100%;min-height:64px;background:#ffffff0d;color:#f4eff0;border:1px solid #ffffff22;border-radius:8px;padding:8px;font-size:16px;resize:vertical}
 .tedr{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:#a89da0}.tedr button{min-height:36px;background:#f4eff0;color:#0f0d0e;border-color:#f4eff0}
 .modal{position:fixed;inset:0;z-index:80;background:#0f0d0ecc;display:grid;place-items:center;padding:16px}.modal[hidden]{display:none}
-.mbox{position:relative;background:#1a1719;color:#f4eff0;border:1px solid #ffffff1c;border-radius:16px;padding:22px;width:min(720px,100%);max-height:calc(100vh - 32px);overflow:auto}
+.mbox{--muted:#a89da0;--ink:#f4eff0;position:relative;background:#1a1719;color:#f4eff0;border:1px solid #ffffff1c;border-radius:16px;padding:22px;width:min(720px,100%);max-height:calc(100vh - 32px);overflow:auto}
 .mbox h3{margin:0 0 14px;font:400 30px 'Instrument Serif',serif}.mbox h3 em{color:#ff8fa8}
 .mx{position:absolute;right:12px;top:12px;width:44px;padding:0;font-size:22px}
 .prev{background:#0f0d0e;border-radius:10px;padding:14px;display:grid;place-items:center;min-height:200px}
@@ -225,7 +225,8 @@ textarea{width:100%;min-height:72px;border-radius:10px;border:1px solid var(--li
   aside.open .tabs button[aria-selected=true] .ic{color:#ff8fa8}
   .panes{height:var(--sheet,46vh);padding:2px 14px 12px;overscroll-behavior:contain;transition:height .3s cubic-bezier(.2,.8,.2,1)}
   aside.dragging .panes{transition:none}
-  aside:not(.open) .panes{height:0;padding-top:0;padding-bottom:0}
+  /* closed sheet: also out of the Tab order (visibility waits for the closing animation) */
+  aside:not(.open) .panes{height:0;padding-top:0;padding-bottom:0;visibility:hidden;transition:height .3s cubic-bezier(.2,.8,.2,1),visibility 0s .3s}
   .pane .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-14px;padding-inline:14px}
   .pane .chips::-webkit-scrollbar{display:none}
   .pane .chips button{flex:none}
@@ -360,3 +361,25 @@ footer b{font:italic 400 26px 'Bodoni Moda',serif;color:var(--ink);font-weight:4
 #stks h4.eg{grid-column:1/-1;margin:10px 0 0;font:600 11px/1 'Instrument Sans',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 #stks p.eg{grid-column:1/-1;margin-top:10px}#stks p.eg a{color:inherit}
 footer .credit{font-size:12px}footer .credit a{color:inherit}
+
+/* ===== states: skip link, toast, loading, empty ===== */
+.skip{position:absolute;left:12px;top:-60px;z-index:9999;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;text-decoration:none;font-weight:500}
+.skip:focus{top:12px}
+.studio:focus{outline:none}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9000;max-width:min(92vw,520px);background:#0f0d0e;color:#f4eff0;border:1px solid #ffffff26;border-radius:14px;padding:12px 16px;font-size:14px;line-height:1.45;box-shadow:0 10px 30px #0006}
+.toast.err{background:#5c0716;border-color:#ff8fa866}
+.toast.busy::before,.busy-dot::before{content:"";display:inline-block;width:12px;height:12px;margin:0 9px -1px 0;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
+@media(max-width:700px){.toast{bottom:calc(84px + env(safe-area-inset-bottom))}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.fload{margin:0;font-size:13px;color:var(--muted)}.fload::before{content:"";display:inline-block;width:10px;height:10px;margin-right:8px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-1px}
+.fload.warn{color:#ffb3c1}.fload.warn::before{display:none}
+.mbox.busy .prev{position:relative}.mbox.busy .prev::after{content:"";position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;border:3px solid #ffffff26;border-top-color:#ff8fa8;border-radius:50%;animation:spin .8s linear infinite}
+button[aria-busy=true]{cursor:progress;opacity:.7}
+button:disabled{cursor:not-allowed;opacity:.55}
+.empty{grid-column:1/-1;text-align:center;padding:18px 6px 8px}.empty p{margin:0}.empty .note{margin:6px 0 12px}
+/* visible focus everywhere, also on the dark studio and on swatch/sticker buttons */
+:where(button,a,[role=tab],input,textarea,select,summary,[tabindex]):focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.studio :where(button,a,input,textarea,[role=tab]):focus-visible{outline-color:#ff8fa8}
+.tabs button:focus-visible{outline-offset:-3px}
+/* no preview yet (rendering, or it failed): hide the empty image instead of showing a broken-image icon */
+#expimg:not([src]){display:none}

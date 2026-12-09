@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy – Scraply</title>
+<meta name="description" content="Scraply has no accounts and no cookies. Your photos and projects stay in your own browser. Here is exactly what loads from where.">
+<link rel="canonical" href="https://tildeholmqvist.github.io/scraply/privacy.html">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f0d0e" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Scraply">
+<meta property="og:title" content="Privacy – Scraply">
+<meta property="og:description" content="No accounts, no cookies. Your photos stay in your browser.">
+<meta property="og:url" content="https://tildeholmqvist.github.io/scraply/privacy.html">
+<meta property="og:image" content="https://tildeholmqvist.github.io/scraply/assets/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz@0,6..96;1,6..96&family=Courier+Prime&family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+.doc{max-width:720px;margin:0 auto;padding:clamp(30px,6vw,70px) max(4vw,20px) 40px}
+.doc h1{font:400 clamp(44px,8vw,76px)/1 'Instrument Serif',serif;margin:0 0 14px;letter-spacing:-.01em}.doc h1 em{color:var(--acc)}
+.doc .lead{font-size:19px;color:var(--muted);margin:0 0 40px;max-width:46ch}
+.doc h2{font:400 30px/1.15 'Instrument Serif',serif;margin:40px 0 10px}
+.doc p,.doc li{max-width:62ch}.doc ul{padding-left:1.2em}.doc li{margin:6px 0}
+.doc a{color:var(--ink);text-underline-offset:3px}.doc a:hover{color:var(--acc)}
+.doc code{font:400 .92em 'Courier Prime',monospace}
+.doc .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:0 0 10px;padding:0;list-style:none}
+.facts li{margin:0;background:var(--soft);border-radius:10px;padding:14px 16px;font-weight:500}
+.facts b{display:block;font:400 13px 'Courier Prime',monospace;color:var(--muted);font-weight:400}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0}th,td{text-align:left;padding:9px 10px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600}td:first-child{white-space:nowrap}
+.small{font-size:14px;color:var(--muted)}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<nav><a class="logo" href="./">scraply</a><div class="links"><a class="go" href="./#studio">Open the studio</a></div></nav>
+<main class="doc" id="main">
+  <h1>Privacy, <em>plainly.</em></h1>
+  <p class="lead">Scraply is a small studio that runs entirely in your browser. There is nothing to sign up for, and your photos never leave your device.</p>
+  <ul class="facts">
+    <li><b>accounts</b>None</li>
+    <li><b>cookies</b>None</li>
+    <li><b>analytics &amp; ads</b>None</li>
+    <li><b>photo uploads</b>Never</li>
+  </ul>
+
+  <h2>Where your work is kept</h2>
+  <p>Your projects are saved in your browser's own storage (<code>localStorage</code>) on this device, and nowhere else. That includes:</p>
+  <ul>
+    <li>your pages, texts, stickers and layout,</li>
+    <li>photos you add and PNG stickers you upload,</li>
+    <li>emoji you have used, so they don't have to be fetched again.</li>
+  </ul>
+  <p>Nobody else can see this, not even me. It also means that clearing your browser data, or using another browser or device, starts you fresh. Export your pages as PNG or PDF to keep them.</p>
+
+  <h2>Share links</h2>
+  <p>When you copy a share link, your layout, texts and stickers are packed into the link itself, after the <code>#</code>. That part of a link is never sent to a server. Photos are left out of share links.</p>
+
+  <h2>The AI cut-out</h2>
+  <p>Removing a photo's background happens on your device. The first time, your browser downloads a small AI model to do it. Your photo is not uploaded anywhere.</p>
+
+  <h2>What loads from other servers</h2>
+  <p>Scraply is hosted on GitHub Pages. A few files load from public content delivery networks. Like any website, these servers receive your IP address and browser details when your browser asks them for a file. Scraply sends them nothing else.</p>
+  <table>
+    <thead><tr><th scope="col">From</th><th scope="col">What</th><th scope="col">When</th></tr></thead>
+    <tbody>
+      <tr><td>GitHub Pages</td><td>The site itself</td><td>Always</td></tr>
+      <tr><td>Google Fonts</td><td>The typefaces</td><td>Always</td></tr>
+      <tr><td>jsDelivr</td><td>Twemoji emoji images; html-to-image (export); the cut-out libraries</td><td>When you open the Emoji collection, export, or cut out a photo</td></tr>
+      <tr><td>cdnjs (Cloudflare)</td><td>jsPDF (PDF export)</td><td>When you download a PDF</td></tr>
+      <tr><td>img.ly</td><td>The cut-out AI model</td><td>The first time you cut out a photo</td></tr>
+      <tr><td>Google Cloud Storage</td><td>A backup cut-out model (MediaPipe)</td><td>Only if the first cut-out model can't load</td></tr>
+    </tbody>
+  </table>
+  <p class="small">Their own privacy policies apply: <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a>, <a href="https://developers.google.com/fonts/faq/privacy">Google Fonts</a>, <a href="https://www.jsdelivr.com/terms/privacy-policy-jsdelivr-net">jsDelivr</a>, <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a>, <a href="https://img.ly/privacy-policy">img.ly</a>.</p>
+
+  <h2>Credits</h2>
+  <p>Emoji graphics are <a href="https://github.com/jdecked/twemoji">Twemoji</a>, © Twitter, Inc. and other contributors, licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC-BY 4.0</a>. Typefaces are from Google Fonts under the SIL Open Font License.</p>
+
+  <h2>Questions</h2>
+  <p>Scraply is a portfolio project by Tilde Holmqvist. If something here is unclear, open an issue on <a href="https://github.com/tildeholmqvist/scraply/issues">GitHub</a>.</p>
+  <p class="small">Last updated 9 December 2026.</p>
+</main>
+<footer><b>scraply</b><span><a href="./">Home</a> · <a href="privacy.html" aria-current="page">Privacy</a></span><span>© 2026 Scraply</span></footer>
+</body>
+</html>

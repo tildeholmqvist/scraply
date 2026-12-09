@@ -7,6 +7,9 @@ Plain HTML, CSS and JavaScript. No framework and no build step. Run it with VS C
 - `index.html`: the markup, plus hidden SVG filter defs (die-cut edge `#diecut`, duotone `#duo-*`)
 - `style.css`: all styles. Theme colours are in `:root`, and the studio section uses dark variables.
 - `app.js`: all logic. Search for the section comments `/* ===== ... ===== */`.
+- `privacy.html` uses `style.css`. `404.html` is self-contained (inline CSS, data-URI favicon), because GitHub Pages serves it at any missing path, where relative links break.
+- `assets/`: favicon (SVG, 32 px PNG, 180 px apple-touch-icon) and `og-image.png` (1200×630). The sharing image is made from `tools/og-image.html`. Meta tags, Open Graph, Twitter and JSON-LD (`WebApplication`) are in the `<head>` of `index.html` and use absolute URLs under `https://tildeholmqvist.github.io/scraply/`. Add new public pages to `sitemap.xml`.
+- `package.json`, `playwright.config.js` and `tests/` exist only for the tests. The site itself still has no build step.
 
 ## Key concepts in app.js
 - `FMT`: the formats (book, card, postcard, story) and their surfaces and pixel sizes
@@ -46,15 +49,23 @@ Plain HTML, CSS and JavaScript. No framework and no build step. Run it with VS C
   - An `emo_` sticker missing from `STK` (for example from a shared link) shows a placeholder and is fetched again.
   - `emoCode` builds the file name: hex code points joined by `-`, with FE0F dropped outside ZWJ sequences.
 - State: `DB` is saved in localStorage under `KEY`. Bump `KEY` when templates change so they reload.
+- Messages: `say(msg, kind)` writes the status line under the page and shows a toast (`#toast`) on phones, where that line is hidden. `kind` is `'error'` (always a toast, stays 7 s) or `'busy'` (stays until the next message). Never fail silently: catch the error, `console.error` it, and `say()` what the user can do about it.
+- Dialogs: open and close them with `openModal(el)` and `closeModal(el)`, not `.hidden`. That moves focus into the dialog, traps Tab, closes on Esc and gives focus back.
+- Tool tabs follow the ARIA tab pattern (roving `tabIndex`, arrow keys, Home/End). On phones, Esc closes the bottom sheet.
+- CDN scripts load through `lib(src)` with Subresource Integrity from `SRI` (section `LIBS`). If you change a URL, update its hash: `curl -sL <url> | openssl dgst -sha384 -binary | openssl base64 -A`. Keep every CDN URL at an exact version, never `latest`. ES modules loaded with `import()` can't use SRI, so pin those.
 - Hero: the SCRAPLY cut-out letters get a random mix on every load (`HF` fonts, `HC` colour pairs).
 
 ## Working agreements
 - Keep the look editorial and grown-up (aimed at women aged 25–35), not childish. Scrapbook means layered photos, torn paper and tape.
 - Keep templates calm but layered, with at least one photo frame each.
 - Test in the browser after changes, and check the console for errors.
+- Run the Playwright tests before saying something is done: `npm test` (desktop and the Pixel 7 viewport). Node isn't installed on Tilde's Mac, so use a portable Node, for example in the scratchpad. Add a test when you add a feature, and a unit test when you add a pure function. Tests call app.js globals with `page.evaluate`. axe-core skips `#items`, because the user's artwork isn't UI.
+- GitHub Actions (`.github/workflows/test.yml`) runs the tests on every push and pull request.
+- Accessibility: every button needs a visible text or an `aria-label`. Keep text contrast AA, also in the dark studio (`--muted` is the lowest allowed). New animations must stop under `prefers-reduced-motion`.
+- Keep the README's dependency table and the privacy page's list of CDNs up to date when a dependency changes.
 - Export (html-to-image and jsPDF) and the AI cut-out (@imgly/background-removal, with a MediaPipe fallback) load from CDNs at runtime.
 
 ## Ideas for later
-- PWA (manifest, service worker, icon)
+- PWA (manifest, service worker; the icons are already in `assets/`)
 - Capacitor app for the App Store and Google Play
 - Premium tier: Supabase for accounts and storage, Lemon Squeezy or Paddle for payments

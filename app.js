@@ -1,6 +1,13 @@
 // Scraply – your life, edited
 "use strict";
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+/* Status messages. say(msg) writes the line under the page; on phones (where that line is hidden) it also shows a toast.
+   kind 'error' always shows the toast; 'busy' keeps it up until the next message. */
+let toastT=null;
+function say(msg,kind='info'){const lab=document.getElementById('sellab'),t=document.getElementById('toast');if(lab)lab.textContent=msg;if(!t)return;
+  clearTimeout(toastT);if(kind!=='error'&&!matchMedia('(max-width:700px)').matches){t.hidden=true;return}
+  t.textContent=msg;t.className='toast'+(kind==='error'?' err':kind==='busy'?' busy':'');t.hidden=false;
+  if(kind!=='busy')toastT=setTimeout(()=>{t.hidden=true},kind==='error'?7000:3500)}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function rng(seed){let t=seed>>>0;return()=>{t+=0x6D2B79F5;let r=Math.imul(t^t>>>15,1|t);r^=r+Math.imul(r^r>>>7,61|r);return((r^r>>>14)>>>0)/4294967296}}
 function wavy(w,h,amp=10,step=34){const p=[],n=v=>v.toFixed(1),b=(t,len)=>amp*Math.sin(t/len*Math.PI*2*Math.round(len/step));
@@ -931,7 +938,8 @@ const order=()=>{const p=P();if(DB.fmt!=='book')return FMT[DB.fmt].s.map(s=>s.k)
 const surf=()=>P().surf[sdef().k];
 const get=id=>surf().items.find(i=>i.id===id);
 const maxZ=()=>Math.max(0,...surf().items.map(i=>i.z));
-function save(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){$('#sellab').textContent='This is too big to save in your browser, but it stays until you close the tab.'}}
+let saveWarned=false;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){if(!saveWarned){saveWarned=true;say('Your browser’s storage is full, so this change isn’t saved. Export your page to keep it, or delete a few large photos.','error')}}}
 function commit(){hist.push(JSON.stringify({f:DB.fmt,p:P()}));if(hist.length>60)hist.shift()}
 
 /* =============== RENDER =============== */
@@ -1114,21 +1122,29 @@ function paintStickers(){
   $('#edges').innerHTML=Object.entries(EDGES).map(([k,n])=>`<button data-edge="${k}" aria-pressed="${k===edge}">${n}</button>`).join('');
   $('#cats').innerHTML=Object.entries(CATS).map(([k,n])=>`<button data-cat="${k}" aria-pressed="${k===cat}">${n}</button>`).join('');
   $('#stks').classList.toggle('emog',cat==='emoji');stkIO.disconnect();
-  if(cat==='emoji'){$('#stks').innerHTML=emoGrid(q)||`<p class="note" style="grid-column:1/-1">No emoji match “${esc(q)}”.</p>`;return}
+  if(cat==='emoji'){$('#stks').innerHTML=emoGrid(q)||`<div class="empty"><p>No emoji match “${esc(q)}”.</p><p class="note">Try a simpler word, like smile, heart or sun.</p><button class="add" data-clearq="1">Clear search</button></div>`;return}
   const list=Object.entries(STK).filter(([k,s])=>!s.emo&&(cat==='all'||s.cat===cat)&&(!q||(k+' '+s.tags+' '+s.cat+' '+s.txt.join(' ')).toLowerCase().includes(q))).sort((x,y)=>Object.keys(CATS).indexOf(x[1].cat)-Object.keys(CATS).indexOf(y[1].cat));
   $('#stks').innerHTML=list.length?list.map(([k,s])=>{const cut=edge==='cut'||(edge==='auto'&&!s.flat),ar=vbAR(s.svg),w=Math.round(Math.min(60,50/ar));
     const ready=!cut||(DC.get('T:'+k)||{}).url;
-    return `<button class="${cut?'cut':''}" data-stk2="${k}"${ready?'':` data-lazy="${w}"`} aria-label="${s.tags.split(' ').slice(0,2).join(' ')}${s.fn?', editable text':''}" title="${s.tags}">${ready?stkThumb(k,cut,w):''}${s.fn?'<span class="aa" aria-hidden="true">Aa</span>':''}</button>`}).join(''):`<p class="note" style="grid-column:1/-1">No stickers match “${esc(q)}”.</p>`;
+    return `<button class="${cut?'cut':''}" data-stk2="${k}"${ready?'':` data-lazy="${w}"`} aria-label="${esc(stkName(k))}" title="${s.tags}">${ready?stkThumb(k,cut,w):''}${s.fn?'<span class="aa" aria-hidden="true">Aa</span>':''}</button>`}).join(''):`<div class="empty"><p>No stickers match “${esc(q)}”.</p><p class="note">Try another word, like heart, coffee or star${cat!=='all'?', or search all collections':''}.</p><button class="add" data-clearq="1">${cat!=='all'?'Search all collections':'Clear search'}</button></div>`;
   for(const b of $$('#stks [data-lazy]'))stkIO.observe(b);
 }
 // Thumbnails not yet in the die-cut cache are drawn (and queued for rasterizing) only when scrolled near, so a big sticker list opens fast
-const stkThumb=(k,cut,w)=>{const s=STK[k];return cut?dcThumb('T:'+k,w,s.svg,svgBody(s.svg)):s.svg};
+// thumbnails are decoration inside a labelled button, so their SVG text is hidden from screen readers
+// A sticker button's name. Text stickers start with their own words, so the name matches what is visible (WCAG 2.5.3) and voice control can find them.
+const stkName=k=>{const s=STK[k],t=s.fn&&s.txt.filter(Boolean).join(' ');return t?`${t}, sticker with editable text`:s.tags.split(' ').slice(0,2).join(' ')};
+const stkThumb=(k,cut,w)=>{const s=STK[k];return (cut?dcThumb('T:'+k,w,s.svg,svgBody(s.svg)):s.svg).replace('<svg ','<svg aria-hidden="true" ')};
 const stkIO=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){const b=e.target;stkIO.unobserve(b);b.insertAdjacentHTML('afterbegin',stkThumb(b.dataset.stk2,true,+b.dataset.lazy));delete b.dataset.lazy}},{root:$('.panes'),rootMargin:'300px 0px'});
 $('#q').addEventListener('input',refreshPane);
 // Under 700px the tool panel is an icon bar fixed to the bottom. A tab opens its pane as a bottom sheet; the active tab closes it again.
 const SHEET_HALF=.46,closeSheet=()=>{if(narrow.matches)aside.classList.remove('open')};
+for(const t of $$('[role=tab]')){const p=$('#p-'+t.dataset.t);t.id='tab-'+t.dataset.t;t.setAttribute('aria-controls',p.id);t.tabIndex=t.getAttribute('aria-selected')==='true'?0:-1;p.setAttribute('role','tabpanel');p.setAttribute('aria-labelledby',t.id)}
+$('.tabs').addEventListener('keydown',e=>{const ts=$$('[role=tab]'),i=ts.indexOf(document.activeElement);if(i<0)return;
+  const j={ArrowRight:i+1,ArrowDown:i+1,ArrowLeft:i-1,ArrowUp:i-1,Home:0,End:ts.length-1}[e.key];if(j===undefined)return;
+  e.preventDefault();const t=ts[(j+ts.length)%ts.length];t.focus();if(t.getAttribute('aria-selected')!=='true')t.click()});
+aside.addEventListener('keydown',e=>{if(e.key==='Escape'&&narrow.matches&&aside.classList.contains('open')){e.stopPropagation();closeSheet();$('[role=tab][aria-selected=true]').focus()}});
 for(const t of $$('[role=tab]'))t.onclick=()=>{const was=aside.classList.contains('open'),again=t.getAttribute('aria-selected')==='true'&&was;
-  for(const o of $$('[role=tab]')){o.setAttribute('aria-selected',o===t);$('#p-'+o.dataset.t).hidden=o!==t}
+  for(const o of $$('[role=tab]')){o.setAttribute('aria-selected',o===t);o.tabIndex=o===t?0:-1;$('#p-'+o.dataset.t).hidden=o!==t}
   if(narrow.matches&&!was)aside.style.setProperty('--sheet',Math.round(innerHeight*SHEET_HALF)+'px');
   aside.classList.toggle('open',!(narrow.matches&&again));refreshPane()};
 narrow.addEventListener('change',()=>{refreshPane();fit()});
@@ -1181,7 +1197,7 @@ document.body.addEventListener('click',e=>{
   else if(b.dataset.fm)setFmt(b.dataset.fm);
   else if(b.dataset.sf){P().cur=b.dataset.sf;sel=null;render();turn()}
   else if(b.dataset.addsp){openPicker()}
-  else if(b.dataset.newsp){commit();const k='sp'+Date.now().toString(36),v=b.dataset.newsp;P().surf[k]=v==='blank'?{bg:['white','white'],items:[]}:surfFromTpl('book',+v,'spread',P());order().push(k);P().cur=k;sel=null;$('#pick').hidden=true;render();turn()}
+  else if(b.dataset.newsp){commit();const k='sp'+Date.now().toString(36),v=b.dataset.newsp;P().surf[k]=v==='blank'?{bg:['white','white'],items:[]}:surfFromTpl('book',+v,'spread',P());order().push(k);P().cur=k;sel=null;closeModal($('#pick'));render();turn()}
   else if(b.dataset.delsp){commit();const o=order(),i=o.indexOf(P().cur);delete P().surf[P().cur];o.splice(i,1);P().cur=o[Math.max(0,i-1)];sel=null;render();turn()}
   else if(b.dataset.tp&&DB.fmt==='book'){commit();P().surf[sdef().k]=surfFromTpl('book',+b.dataset.tp,'spread',P());sel=null;closeSheet();render();turn()}
   else if(b.dataset.tp){commit();const keep=P().cur;DB.data[DB.fmt]=build(DB.fmt,+b.dataset.tp);P().cur=keep;sel=null;closeSheet();render()}
@@ -1196,8 +1212,9 @@ document.body.addEventListener('click',e=>{
   else if(b.dataset.edge){DB.edge=b.dataset.edge;for(const P2 of Object.values(DB.data))for(const s2 of Object.values(P2.surf))for(const o of s2.items)delete o.edge;render()}
   else if(b.dataset.stk2)add({t:'sticker',k:b.dataset.stk2,...center()});
   else if(b.dataset.emo){const c=emoCode(b.dataset.emo);b.disabled=true;
-    loadEmo(c,b.dataset.n).then(()=>add({t:'sticker',k:'emo_'+c,...center()}),()=>{$('#sellab').textContent='That emoji couldn’t load. Check your connection and try again.'}).finally(()=>b.disabled=false)}
+    loadEmo(c,b.dataset.n).then(()=>add({t:'sticker',k:'emo_'+c,...center()}),()=>{say('That emoji couldn’t load. Check your connection and try again.','error')}).finally(()=>b.disabled=false)}
   else if(b.dataset.corner)addCorner(b.dataset.corner);
+  else if(b.dataset.clearq){const q=$('#q');if(cat!=='all'&&cat!=='emoji')cat='all';else q.value='';refreshPane();q.focus()}
   else if(b.dataset.pap)add({t:'paper',k:b.dataset.pap,w:340,h:300,...center()});
   else if(b.dataset.w){const [w,s]=WORDS[+b.dataset.w];add({t:'text',st:s,c:s==='pst'?'':tcol,txt:w,seed:1,...center(),r:Math.round(Math.random()*8-4),s:DB.fmt==='story'?1.2:.8})}
   else if(b.dataset.a&&it){const a=b.dataset.a;
@@ -1223,9 +1240,11 @@ $('#txt').addEventListener('input',()=>{const it=sel&&get(sel);if(!it||it.t!=='t
   itemsEl.querySelector(`[data-id="${it.id}"]`).innerHTML=inner(it)+HANDLES;save()});
 
 /* =============== PHOTOS =============== */
+const notImg=f=>{say(`“${f.name}” isn’t an image Scraply can use. Try a JPG, PNG or WebP.`,'error')};
+const badImg=(f,url)=>{URL.revokeObjectURL(url);say(/hei[cf]/i.test(f.type+f.name)?'HEIC photos from iPhone can’t be opened in this browser. Save the photo as JPG (or set the camera to “Most compatible”) and try again.':`“${f.name}” couldn’t be opened. The file may be damaged.`,'error')};
 function readImg(file,cb){
-  if(!file||!file.type.startsWith('image/'))return;
-  const url=URL.createObjectURL(file),img=new Image();
+  if(!file)return;if(!file.type.startsWith('image/')&&!/\.hei[cf]$/i.test(file.name))return notImg(file);
+  const url=URL.createObjectURL(file),img=new Image();img.onerror=()=>badImg(file,url);
   img.onload=()=>{const k=Math.min(1,1400/Math.max(img.width,img.height)),c=document.createElement('canvas');
     c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
     cb(c.toDataURL('image/jpeg',.86),c.height/c.width)};
@@ -1252,7 +1271,7 @@ stage.addEventListener('animationend',()=>stage.classList.remove('turn'));
 stage.insertAdjacentHTML('afterbegin',`<svg width="0" height="0" style="position:absolute" aria-hidden="true">${document.querySelector('body>svg').innerHTML}</svg>`);
 
 /* =============== OWN STICKERS =============== */
-function readPNG(file,cb){if(!file||!file.type.startsWith('image/'))return;const url=URL.createObjectURL(file),img=new Image();
+function readPNG(file,cb){if(!file)return;if(!file.type.startsWith('image/'))return notImg(file);const url=URL.createObjectURL(file),img=new Image();img.onerror=()=>badImg(file,url);
   img.onload=()=>{const k=Math.min(1,700/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
     c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);cb(c.toDataURL('image/png'),c.height/c.width)};img.src=url}
 function paintMine(){const m=DB.mine||[];$('#mine').innerHTML=m.length?m.map((x,i)=>`<button data-mine="${i}" aria-label="Your sticker ${i+1}"><img src="${x.src}" alt="" style="max-width:100%;max-height:50px"></button>`).join(''):'<p class="note" style="grid-column:1/-1;margin:0">Your uploads appear here.</p>'}
@@ -1261,8 +1280,21 @@ document.body.addEventListener('click',e=>{const b=e.target.closest('[data-mine]
 
 /* =============== LIBS =============== */
 const libs={};
-function lib(src){return libs[src]||(libs[src]=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=()=>no(new Error('load'));document.head.appendChild(sc)}))}
+// Export libraries load on first use, pinned to exact versions and checked with Subresource Integrity (the browser refuses a file whose hash differs).
+// To update one: change the URL, then run: curl -sL <url> | openssl dgst -sha384 -binary | openssl base64 -A
 const H2I='https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js',JSPDF='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+const SRI={[H2I]:'sha384-UbfRVKN3/elS1r7JcK2FhmPP+KlJ4CvYwbyYD7tH+uTkbT9bNJr9eJeQ0FoFbAgz',[JSPDF]:'sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk'};
+function lib(src){return libs[src]||(libs[src]=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=src;if(SRI[src]){sc.integrity=SRI[src];sc.crossOrigin='anonymous'}
+  sc.onload=ok;sc.onerror=()=>{delete libs[src];sc.remove();no(new Error('Couldn’t load '+src))};document.head.appendChild(sc)}))}
+/* =============== MODALS ===============
+   A dialog takes focus when it opens, keeps Tab inside, closes on Esc or a click outside, and hands focus back to whatever opened it. */
+let modalBack=null;
+function openModal(m){if(!m.hidden)return;modalBack=document.activeElement;m.hidden=false;requestAnimationFrame(()=>m.querySelector('.mx').focus())}
+function closeModal(m){if(m.hidden)return;m.hidden=true;if(modalBack&&document.contains(modalBack))modalBack.focus();modalBack=null}
+document.addEventListener('keydown',e=>{const m=$('.modal:not([hidden])');if(!m)return;
+  if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();closeModal(m)}
+  else if(e.key==='Tab'){const f=[...m.querySelectorAll('button,a[href],input,textarea,select')].filter(x=>!x.disabled&&x.getClientRects().length);if(!f.length)return;
+    const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}else if(!m.contains(document.activeElement)){e.preventDefault();a.focus()}}},true);
 
 /* =============== EXPORT =============== */
 let lastPng=null;
@@ -1277,17 +1309,31 @@ async function dl(data,name){const blob=typeof data==='string'?toBlob(data):data
   if(cap){try{await cap.save({filename:name,data:blob});return}catch(e){$('#expmsg').textContent='Download was cancelled. You can also right-click the image to save it.';return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove()}
 const fname=()=>`scraply-${DB.fmt}-${sdef().k}`;
-$('#export').onclick=async()=>{$('#exp').hidden=false;$('#ename').textContent=FMT[DB.fmt].n;$('#expimg').removeAttribute('src');$('#expmsg').textContent='Rendering your page…';$('#dlall').hidden=order().length<2;
-  try{lastPng=await snapPage();$('#expimg').src=lastPng;$('#expmsg').textContent='Looks good? Download it below. If nothing downloads, right-click (or long-press) the image and save it.'}
-  catch(err){$('#expmsg').textContent='Export needs the export library, which this preview can’t load. It works once Scraply runs on its own address, for example GitHub Pages.'}};
-$('#mx').onclick=()=>{$('#exp').hidden=true};$('#exp').addEventListener('click',e=>{if(e.target.id==='exp')$('#exp').hidden=true});
+// What went wrong, in words that say what to do next
+const expErr=(e,what='your page')=>{console.error('export failed',e);return navigator.onLine===false?`You seem to be offline. Exporting downloads a small tool the first time, so connect and try again.`
+  :/load/i.test(String(e&&e.message))?`The export tool couldn’t load. Check your connection (or turn off a blocker for this site) and try again.`
+  :`Something went wrong while rendering ${what}. Try again. If it keeps happening, reload the page; your work is saved.`};
+function expBusy(on,msg){const box=$('#exp .mbox');box.classList.toggle('busy',on);box.setAttribute('aria-busy',on);for(const b of $$('#exp .mrow button'))b.disabled=on||(!lastPng&&b.id!=='dlall');if(msg)$('#expmsg').textContent=msg}
+$('#export').onclick=async()=>{openModal($('#exp'));$('#ename').textContent=FMT[DB.fmt].n;$('#expimg').removeAttribute('src');lastPng=null;$('#dlall').hidden=order().length<2;
+  expBusy(true,'Rendering your page…');
+  try{lastPng=await snapPage();$('#expimg').src=lastPng;expBusy(false,'Looks good? Download it below. If nothing downloads, right-click (or long-press) the image and save it.')}
+  catch(err){expBusy(false,expErr(err))}};
+$('#mx').onclick=()=>closeModal($('#exp'));$('#exp').addEventListener('click',e=>{if(e.target.id==='exp')closeModal($('#exp'))});
 $('#dlpng').onclick=()=>{if(lastPng)dl(lastPng,fname()+'.png')};
 async function pdfOf(pages){await lib(JSPDF);const d=sdef(),{jsPDF}=window.jspdf,doc=new jsPDF({orientation:d.w>d.h?'landscape':'portrait',unit:'px',format:[d.w,d.h],hotfixes:['px_scaling']});
   pages.forEach((u,i)=>{if(i)doc.addPage([d.w,d.h],d.w>d.h?'landscape':'portrait');doc.addImage(u,'PNG',0,0,d.w,d.h)});return doc}
-$('#dlpdf').onclick=async()=>{if(!lastPng)return;try{await dl((await pdfOf([lastPng])).output('blob'),fname()+'.pdf')}catch(e){$('#expmsg').textContent='PDF export works once Scraply runs on its own address.'}};
-$('#dlall').onclick=async()=>{const keep=P().cur,urls=[];$('#expmsg').textContent='Rendering all spreads…';
-  try{for(const k of order()){P().cur=k;render();await new Promise(r=>setTimeout(r,120));urls.push(await snapPage())}P().cur=keep;render();await dl((await pdfOf(urls)).output('blob'),'scraply-book.pdf');$('#expmsg').textContent='Done.'}
-  catch(e){P().cur=keep;render();$('#expmsg').textContent='PDF export works once Scraply runs on its own address.'}};
+$('#dlpdf').onclick=async()=>{if(!lastPng)return;expBusy(true,'Making your PDF…');try{await dl((await pdfOf([lastPng])).output('blob'),fname()+'.pdf');expBusy(false,'PDF ready ✓ Check your downloads.')}catch(e){expBusy(false,expErr(e,'the PDF'))}};
+$('#dlall').onclick=async()=>{const keep=P().cur,urls=[],ks=order();expBusy(true,'Rendering all spreads…');
+  try{for(const [i,k] of ks.entries()){$('#expmsg').textContent=`Rendering spread ${i+1} of ${ks.length}…`;P().cur=k;render();await new Promise(r=>setTimeout(r,120));urls.push(await snapPage())}P().cur=keep;render();
+    $('#expmsg').textContent='Making your PDF…';await dl((await pdfOf(urls)).output('blob'),'scraply-book.pdf');expBusy(false,'Done ✓ Your book is in your downloads.')}
+  catch(e){P().cur=keep;render();expBusy(false,expErr(e,'your book'))}};
+
+/* =============== FONT LOADING ===============
+   Text, stickers and the die-cut cache use web fonts. If they take more than a moment, say so; if some fail, say that text may look plainer. */
+{const fl=$('#fload');let done=false;const t0=setTimeout(()=>{if(!done)fl.hidden=false},500);
+ const fin=()=>{if(done)return;done=true;clearTimeout(t0);const bad=[...document.fonts].some(f=>f.status==='error')||!document.fonts.check('16px "Instrument Sans"');
+   if(!bad){fl.hidden=true;return}fl.textContent='Some typefaces couldn’t load, so text may look plainer. Check your connection and reload.';fl.classList.add('warn');fl.hidden=false};
+ document.fonts.ready.then(fin);setTimeout(fin,15000)}
 
 /* =============== SHARE LINK =============== */
 const b64u=u8=>btoa(String.fromCharCode(...u8)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -1295,9 +1341,13 @@ const ub64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.c
 async function pack(o){const cs=new Blob([JSON.stringify(o)]).stream().pipeThrough(new CompressionStream('deflate-raw'));return b64u(new Uint8Array(await new Response(cs).arrayBuffer()))}
 async function unpack(s){const ds=new Blob([ub64(s)]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(ds).text())}
 $('#share').onclick=async()=>{const b=$('#share');try{const p=JSON.parse(JSON.stringify(P()));for(const sf of Object.values(p.surf))sf.items=sf.items.filter(o=>!(o.t==='sticker'&&o.src)).map(o=>o.t==='photo'?{...o,src:null}:o);
-  const url=location.href.split('#')[0]+'#share='+(await pack({f:DB.fmt,p}));await navigator.clipboard.writeText(url);b.textContent='Link copied ✓'}
-  catch(e){b.textContent='Couldn’t copy'}setTimeout(()=>b.textContent='Share link',2200);$('#sellab').textContent='The link carries your layout, text and stickers. Photos stay on your device for now.'};
-if(location.hash.startsWith('#share=')){unpack(location.hash.slice(7)).then(o=>{if(!FMT[o.f])return;DB.fmt=o.f;DB.data[o.f]=o.p;sel=null;render();$('#studio').scrollIntoView()}).catch(()=>{})}
+  if(!window.CompressionStream){say('Share links need a newer browser. Try the latest Chrome, Safari, Firefox or Edge.','error');return}
+  const url=location.href.split('#')[0]+'#share='+(await pack({f:DB.fmt,p}));
+  try{await navigator.clipboard.writeText(url);b.textContent='Link copied ✓';say('Link copied ✓ It carries your layout, text and stickers. Photos stay on your device.')}
+  catch(e){history.replaceState(null,'',url);b.textContent='Copy from the address bar';say('Your browser didn’t allow copying, so the link is now in the address bar. Copy it from there.','error')}}
+  catch(e){console.error('share failed',e);say('Couldn’t make a share link for this page. Try again.','error')}setTimeout(()=>b.textContent='Share link',2600)};
+if(location.hash.startsWith('#share=')){unpack(location.hash.slice(7)).then(o=>{if(!o||!FMT[o.f]||!o.p||!o.p.surf)throw new Error('bad share');DB.fmt=o.f;DB.data[o.f]=o.p;sel=null;render();$('#studio').scrollIntoView();say('Opened a shared page ✓ Add your own photos to the empty frames.')})
+  .catch(e=>{console.warn('share link',e);say('This share link looks incomplete, so it couldn’t be opened. Ask for a new link, or start from a template.','error')})}
 
 /* =============== AI CUT-OUT =============== */
 const BGR='https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.4.5/+esm';
@@ -1309,7 +1359,7 @@ async function cutImgly(src,lab){const m=await import(BGR);
 let segmenter=null;
 async function cutMediapipe(src,lab){lab.textContent='Cutting out… loading the person detector';
   if(!segmenter){const v=await import(MPV+'/vision_bundle.mjs');const fs=await v.FilesetResolver.forVisionTasks(MPV+'/wasm');
-    segmenter=await v.ImageSegmenter.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite'},runningMode:'IMAGE',outputConfidenceMasks:true,outputCategoryMask:false})}
+    segmenter=await v.ImageSegmenter.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/1/selfie_segmenter.tflite'},runningMode:'IMAGE',outputConfidenceMasks:true,outputCategoryMask:false})}
   const img=await loadI(src),res=segmenter.segment(img),ms=res.confidenceMasks,mk=ms[ms.length-1],w=mk.width,h=mk.height,data=Float32Array.from(mk.getAsFloat32Array());res.close&&res.close();
   let c=0,e=0,cn=0,en=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const v=data[y*w+x],edge=x<w*.08||x>w*.92||y<h*.06;if(edge){e+=v;en++}else if(Math.abs(x-w/2)<w*.18&&Math.abs(y-h/2)<h*.25){c+=v;cn++}}
   const inv=c/cn<e/en;const m=document.createElement('canvas');m.width=w;m.height=h;const mc=m.getContext('2d'),id=mc.createImageData(w,h);
@@ -1320,18 +1370,21 @@ async function trimAlpha(url){const img=await loadI(url),c=document.createElemen
   const d=x.getImageData(0,0,c.width,c.height).data;let a=c.width,b=c.height,r=0,t=0;for(let y=0;y<c.height;y+=2)for(let i=0;i<c.width;i+=2)if(d[(y*c.width+i)*4+3]>25){if(i<a)a=i;if(i>r)r=i;if(y<b)b=y;if(y>t)t=y}
   if(r<=a||t<=b)return {url,ar:img.height/img.width};const p=6;a=Math.max(0,a-p);b=Math.max(0,b-p);r=Math.min(c.width,r+p);t=Math.min(c.height,t+p);
   const o=document.createElement('canvas');o.width=r-a;o.height=t-b;o.getContext('2d').drawImage(c,a,b,o.width,o.height,0,0,o.width,o.height);return {url:o.toDataURL('image/png'),ar:o.height/o.width}}
-async function cutout(it){const b=$('#selbar [data-a=cutout]'),lab=$('#sellab');b.disabled=true;lab.textContent='Cutting out… the first time takes a little while (it downloads a small AI model).';
-  let url=null,err='';
-  try{url=await cutImgly(it.src,lab)}catch(e){console.warn('imgly cut-out failed',e);err=String(e&&e.message||e)}
-  if(!url){try{url=await cutMediapipe(it.src,lab)}catch(e){console.warn('mediapipe cut-out failed',e);err+=' | '+String(e&&e.message||e)}}
-  if(url){const t=await trimAlpha(url);commit();const W=it.w*(it.s||1);it.src=t.url;it.f='free';it.fx=it.fx||'none';it.w=Math.round(it.w);it.h=Math.round(it.w*t.ar);changed(it);lab.textContent='Cut out ✓ It now has a die-cut edge. Undo brings the original back.'}
-  else lab.textContent='Couldn’t cut this one out. The AI model may be blocked on this network or address. ('+err.slice(0,140)+')';
-  b.disabled=false}
+async function cutout(it){const bs=$$('[data-a=cutout]');if(bs[0].disabled)return;for(const b of bs){b.disabled=true;b.setAttribute('aria-busy','true')}
+  // lab mimics the status line, so the progress from cutImgly/cutMediapipe also reaches the toast on phones
+  const lab={set textContent(m){say(m,'busy')}};lab.textContent='Cutting out… the first time takes a little while (it downloads a small AI model).';
+  try{let url=null;
+    try{url=await cutImgly(it.src,lab)}catch(e){console.warn('imgly cut-out failed',e)}
+    if(!url){try{url=await cutMediapipe(it.src,lab)}catch(e){console.warn('mediapipe cut-out failed',e)}}
+    if(url){const t=await trimAlpha(url);commit();it.src=t.url;it.f='free';it.fx=it.fx||'none';it.w=Math.round(it.w);it.h=Math.round(it.w*t.ar);changed(it);say('Cut out ✓ It now has a die-cut edge. Undo brings the original back.')}
+    else say(navigator.onLine===false?'Cutting out needs the internet the first time (it downloads a small AI model). Connect and try again.':'Couldn’t cut this one out. The AI model may be blocked on this network. Try again later, or try a photo with one clear person in it.','error')}
+  catch(e){console.error('cut-out failed',e);say('Something went wrong while cutting out. Your photo is unchanged. Try again.','error')}
+  finally{for(const b of bs){b.disabled=false;b.removeAttribute('aria-busy')}}}
 
 /* =============== ADD-SPREAD PICKER =============== */
 function openPicker(){$('#pgrid').innerHTML=`<button data-newsp="blank"><span class="pv blank">+</span>Blank spread</button>`+TPL.book.map((t,i)=>`<button data-newsp="${i}"><span class="pv">${miniHTML('book',i)}</span>${esc(t.n)}</button>`).join('');
-  $('#pick').hidden=false;requestAnimationFrame(()=>{for(const v of $$('#pgrid .pv')){const m=v.querySelector('.mini');if(m)m.style.setProperty('--k',v.clientWidth/1200)}})}
-$('#pmx').onclick=()=>{$('#pick').hidden=true};$('#pick').addEventListener('click',e=>{if(e.target.id==='pick')$('#pick').hidden=true});
+  openModal($('#pick'));requestAnimationFrame(()=>{for(const v of $$('#pgrid .pv')){const m=v.querySelector('.mini');if(m)m.style.setProperty('--k',v.clientWidth/1200)}})}
+$('#pmx').onclick=()=>closeModal($('#pick'));$('#pick').addEventListener('click',e=>{if(e.target.id==='pick')closeModal($('#pick'))});
 
 /* =============== INLINE TEXT EDITING =============== */
 let tedIt=null;
@@ -1373,7 +1426,7 @@ $('#clear').onclick=()=>{const b=$('#clear');if(!armed){b.textContent='Sure? Cli
 let armedN=null;
 $('#newp').onclick=()=>{const b=$('#newp');if(!armedN){b.textContent='Start over? Click again';armedN=setTimeout(()=>{armedN=null;b.textContent='New project'},2500);return}
   clearTimeout(armedN);armedN=null;b.textContent='New project';for(const f in FMT)DB.data[f]=build(f,0);DB.pal='cherry';sel=null;hist=[];render();
-  $('#sellab').textContent='Fresh start ✓ Every format is back to its first template. Your uploaded stickers are still under Stickers.'};
+  say('Fresh start ✓ Every format is back to its first template. Your uploaded stickers are still under Stickers.')};
 window.addEventListener('keydown',e=>{if(e.target.matches('textarea,input'))return;
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo()}
   else if((e.key==='Delete'||e.key==='Backspace')&&sel){e.preventDefault();commit();itemsEl.querySelector(`[data-id="${sel}"]`)?.remove();surf().items=surf().items.filter(o=>o.id!==sel);select(null);save()}
