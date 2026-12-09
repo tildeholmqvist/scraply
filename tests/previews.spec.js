@@ -110,10 +110,9 @@ test.describe('touch', () => {
       expect(box.width).toBeGreaterThanOrEqual(44);
       expect(box.height).toBeGreaterThanOrEqual(44);
     }
-    // a real touch swipe, sent through the browser's input pipeline
-    const bb = await c.locator('.vis').boundingBox();
-    const cdp = await page.context().newCDPSession(page);
-    await cdp.send('Input.synthesizeScrollGesture', { x: Math.round(bb.x + bb.width / 2), y: Math.round(bb.y + bb.height / 2), xDistance: -Math.round(bb.width * .6), yDistance: 0, gestureSourceType: 'touch', speed: 1500 });
+    // A swipe is the browser's own scroll-snap; what Scraply does is follow the track's scroll. So scroll the track one
+    // slide, the way a swipe ends. (CDP's synthetic touch gesture doesn't move the scroller in headless Chromium on Linux.)
+    await c.locator('.track').evaluate(t => t.scrollBy({ left: t.clientWidth, behavior: 'instant' }));
     await expect(cap(page, 'card')).toHaveText(/ · 2\/8$/);
     await expect(c.locator('[data-dot="1"]')).toHaveAttribute('aria-current', 'true');
     await c.locator('[data-dot="5"]').tap();
