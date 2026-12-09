@@ -11,6 +11,11 @@
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Scraply">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Scraply">
 <meta property="og:title" content="Privacy – Scraply">
@@ -20,7 +25,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz@0,6..96;1,6..96&family=Courier+Prime&family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap">
+<link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz@0,6..96;1,6..96&family=Courier+Prime&family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap">
 <link rel="stylesheet" href="style.css">
 <style>
 .doc{max-width:720px;margin:0 auto;padding:clamp(30px,6vw,70px) max(4vw,20px) 40px}
@@ -57,9 +62,14 @@ th{font-weight:600}td:first-child{white-space:nowrap}
     <li>your pages, texts, stickers and layout,</li>
     <li>photos you add and PNG stickers you upload,</li>
     <li>emoji you have used, so they don't have to be fetched again,</li>
-    <li>the custom text colours you used last.</li>
+    <li>the custom text colours you used last,</li>
+    <li>whether you have seen the tip about adding Scraply to your home screen (on iPhone and iPad).</li>
   </ul>
   <p>Nobody else can see this, not even me. It also means that clearing your browser data, or using another browser or device, starts you fresh. Export your pages as PNG or PDF to keep them.</p>
+
+  <h2>Offline copy on your device</h2>
+  <p>So that Scraply opens without an internet connection, and can be installed as an app, your browser keeps a copy of the site's own files on this device (a service worker and its cache). That is the page, its styles and script, the typefaces and the icons. Files Scraply has loaded from the servers below (typefaces, the export tools, emoji images, the cut-out model) are kept there too once you have used them, so they work offline next time.</p>
+  <p>This cache holds only Scraply's files, never your photos or pages, and it is never sent anywhere. Clearing your browser's data for this site, or uninstalling the app, removes it.</p>
 
   <h2>Share links</h2>
   <p>When you copy a share link, your layout, texts and stickers are packed into the link itself, after the <code>#</code>. That part of a link is never sent to a server. Photos are left out of share links.</p>

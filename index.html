@@ -11,6 +11,11 @@
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Scraply">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Scraply">
 <meta property="og:title" content="Scraply – your life, edited.">
@@ -62,8 +67,6 @@
 @font-face{font-family:'Playfair Display';font-style:italic;font-weight:800;font-display:swap;src:url(assets/fonts/hero-playfairdisplay-italic-800.woff2) format('woff2');unicode-range:U+41, U+43, U+4c, U+50, U+52-53, U+59, U+61, U+63, U+6c, U+70, U+72-73, U+79}
 @font-face{font-family:'Shrikhand';font-style:normal;font-weight:400;font-display:swap;src:url(assets/fonts/hero-shrikhand-normal-400.woff2) format('woff2');unicode-range:U+41, U+43, U+4c, U+50, U+52-53, U+59, U+61, U+63, U+6c, U+70, U+72-73, U+79}
 </style>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Anton&family=Archivo:wght@400;600;700&family=Archivo+Black&family=Bebas+Neue&family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&family=Caveat:wght@600&family=Courier+Prime:wght@400;700&family=DM+Serif+Display:ital@0;1&family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Mrs+Saint+Delafield&family=Playfair+Display:ital,wght@1,800&family=Special+Elite&family=Yellowtail&family=Shrikhand&family=Bagel+Fat+One&display=swap"></noscript>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -219,8 +222,9 @@ const HC=[['#1d3fd8','#ffe600'],['#ffe600','#0f0d0e'],['#ff3d8b','#fff'],['#c6f4
 </div>
 <div class="modal" id="pick" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="pickh"><button class="mx" id="pmx" aria-label="Close">×</button><h3 id="pickh">Add a <em>spread</em></h3><p class="note" style="margin:-6px 0 14px">Start the new spread blank or from a theme. You can change everything afterwards.</p><div class="pgrid" id="pgrid"></div></div></div>
 <div class="modal" id="exp" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="exph"><button class="mx" id="mx" aria-label="Close">×</button><h3 id="exph">Export your <em id="ename">page</em></h3><div class="prev"><img id="expimg" alt="Preview of your export"></div><p class="note" id="expmsg" role="status" aria-live="polite">Rendering…</p><div class="mrow"><button id="dlpng">Download PNG</button><button id="dlpdf">Download PDF</button><button id="dlall" hidden>All pages as PDF</button></div></div></div>
-<footer><b>scraply</b><span class="credit">Emoji graphics: <a href="https://github.com/jdecked/twemoji" target="_blank" rel="noopener">Twemoji</a> © Twitter, Inc. and other contributors, licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC-BY 4.0</a></span><span><a href="privacy.html">Privacy</a></span><span>© 2026 Scraply</span></footer>
+<footer><b>scraply</b><span class="credit">Emoji graphics: <a href="https://github.com/jdecked/twemoji" target="_blank" rel="noopener">Twemoji</a> © Twitter, Inc. and other contributors, licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC-BY 4.0</a></span><span><button type="button" class="inst" id="install" hidden>Install app</button></span><span><a href="privacy.html">Privacy</a></span><span>© 2026 Scraply</span></footer>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="pill" id="pwa" role="status" aria-live="polite" hidden></div>
 <script src="app.js" defer></script>
 </body>
 </html>

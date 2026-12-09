@@ -646,7 +646,7 @@ function loadEmo(code,name){if(STK['emo_'+code])return Promise.resolve(STK['emo_
     ECACHE[code]={s:t,n:name};try{localStorage.setItem(EKEY,JSON.stringify(ECACHE))}catch(e){}return regEmo(code,t,name)}).finally(()=>emoLoading.delete(code)));
   return emoLoading.get(code)}
 function emoGrid(q){const g=EMO.map(([n,l])=>{const m=l.filter(([c,t])=>!q||t.includes(q));
-    return m.length?`<h4 class="eg">${n}</h4>`+m.map(([c,t])=>`<button class="emo" data-emo="${c}" data-n="${esc(t)}" aria-label="${esc(t.split(' ').slice(0,2).join(' '))}" title="${esc(t)}"><img src="${TWEMOJI}${emoCode(c)}.svg" alt="" width="36" height="36" loading="lazy" decoding="async"></button>`).join(''):''}).join('');
+    return m.length?`<h4 class="eg">${n}</h4>`+m.map(([c,t])=>`<button class="emo" data-emo="${c}" data-n="${esc(t)}" aria-label="${esc(t.split(' ').slice(0,2).join(' '))}" title="${esc(t)}"><img src="${TWEMOJI}${emoCode(c)}.svg" alt="" crossorigin="anonymous" width="36" height="36" loading="lazy" decoding="async"></button>`).join(''):''}).join('');
   return g?g+'<p class="note eg">Emoji graphics: <a href="https://github.com/jdecked/twemoji" target="_blank" rel="noopener">Twemoji</a>, CC-BY 4.0</p>':''}
 const CATS={all:'All',emoji:'Emoji',graphic:'Graphic',beauty:'Beauty & style',party:'Nightlife & party',love:'Love',retro:'Retro',travel:'Travel',food:'Food & drink',coffee:'Coffee & matcha',stationery:'Stationery',doodle:'Doodles',stars:'Stars & badges',quotes:'Quotes',zine:'Zine & cut-out'};
 const CUTF=['free','star','blob','arch','cut','circle','wavy'];
@@ -1088,7 +1088,7 @@ const itemHTML=it=>`<div class="it${it.id===sel?' sel':''}" data-id="${it.id}" s
    a share link, undo). */
 let awake=false;
 const studioIO=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting))soon(()=>{if(!awake)render()})},{rootMargin:'0px 0px 300px 0px'});
-function wake0(){if(awake)return;awake=true;studioIO.disconnect();soonGo();gfAll();stickerFonts()}
+function wake0(){if(awake)return;awake=true;studioIO.disconnect();soonGo();gfAll();stickerFonts();iosTipOnce()}
 const elOf=it=>itemsEl.querySelector(`[data-id="${it.id}"]`);
 function renderItems(){itemsEl.innerHTML=[...surf().items].sort((a,b)=>a.z-b.z).map(itemHTML).join('')}
 /* Small changes touch only the item that changed. render() rebuilds everything and is kept for format, spread, template, palette and undo. */
@@ -1224,7 +1224,7 @@ function paintStickers(){
   $('#edges').innerHTML=Object.entries(EDGES).map(([k,n])=>`<button data-edge="${k}" aria-pressed="${k===edge}">${n}</button>`).join('');
   $('#cats').innerHTML=Object.entries(CATS).map(([k,n])=>`<button data-cat="${k}" aria-pressed="${k===cat}">${n}</button>`).join('');
   $('#stks').classList.toggle('emog',cat==='emoji');stkIO.disconnect();
-  if(cat==='emoji'){$('#stks').innerHTML=emoGrid(q)||`<div class="empty"><p>No emoji match “${esc(q)}”.</p><p class="note">Try a simpler word, like smile, heart or sun.</p><button class="add" data-clearq="1">Clear search</button></div>`;return}
+  if(cat==='emoji'){$('#stks').innerHTML=(navigator.onLine===false?'<p class="note eg">You’re offline. Emoji you’ve used before still work; the rest come back when you’re online.</p>':'')+(emoGrid(q)||`<div class="empty"><p>No emoji match “${esc(q)}”.</p><p class="note">Try a simpler word, like smile, heart or sun.</p><button class="add" data-clearq="1">Clear search</button></div>`);return}
   const list=Object.entries(STK).filter(([k,s])=>!s.emo&&(cat==='all'||s.cat===cat)&&(!q||(k+' '+s.tags+' '+s.cat+' '+s.txt.join(' ')).toLowerCase().includes(q))).sort((x,y)=>Object.keys(CATS).indexOf(x[1].cat)-Object.keys(CATS).indexOf(y[1].cat));
   $('#stks').innerHTML=list.length?list.map(([k,s])=>{const cut=edge==='cut'||(edge==='auto'&&!s.flat),ar=vbAR(s.svg),w=Math.round(Math.min(60,50/ar));
     const ready=!cut||(DC.get('T:'+k)||{}).url;
@@ -1318,7 +1318,7 @@ document.body.addEventListener('click',e=>{
   else if(b.dataset.edge){DB.edge=b.dataset.edge;for(const P2 of Object.values(DB.data))for(const s2 of Object.values(P2.surf))for(const o of s2.items)delete o.edge;render()}
   else if(b.dataset.stk2)add({t:'sticker',k:b.dataset.stk2,...center()});
   else if(b.dataset.emo){const c=emoCode(b.dataset.emo);b.disabled=true;
-    loadEmo(c,b.dataset.n).then(()=>add({t:'sticker',k:'emo_'+c,...center()}),()=>{say('That emoji couldn’t load. Check your connection and try again.','error')}).finally(()=>b.disabled=false)}
+    loadEmo(c,b.dataset.n).then(()=>add({t:'sticker',k:'emo_'+c,...center()}),()=>{say(navigator.onLine===false?'You’re offline, and this emoji hasn’t been used on this device yet. It will work once you’re back online.':'That emoji couldn’t load. Check your connection and try again.','error')}).finally(()=>b.disabled=false)}
   else if(b.dataset.corner)addCorner(b.dataset.corner);
   else if(b.dataset.clearq){const q=$('#q');if(cat!=='all'&&cat!=='emoji')cat='all';else q.value='';refreshPane();q.focus()}
   else if(b.dataset.pap)add({t:'paper',k:b.dataset.pap,w:340,h:300,...center()});
@@ -1448,7 +1448,10 @@ const GF_FAMS={...GF_FAM,Archivo:'Archivo:wght@400;600;700',Caveat:'Caveat:wght@
 const gfURL=fams=>GF+fams.map(f=>'family='+GF_FAMS[f]).join('&')+'&display=swap';
 const GF_ALL=gfURL(Object.keys(GF_FAMS)),GF_DECO=gfURL(Object.keys(GF_FAMS).filter(f=>!['Instrument Sans','Instrument Serif','Courier Prime'].includes(f)));
 let gfAllP=null;
-function gfAll(){return gfAllP||(gfAllP=new Promise(ok=>soon(()=>{const l=document.createElement('link');l.rel='stylesheet';l.crossOrigin='anonymous';l.href=GF_DECO;
+function gfAll(){return gfAllP||(gfAllP=new Promise(ok=>soon(()=>{
+  // the stylesheet names font files on fonts.gstatic.com: open that connection while the stylesheet downloads
+  const pc=document.createElement('link');pc.rel='preconnect';pc.href='https://fonts.gstatic.com';pc.crossOrigin='anonymous';document.head.appendChild(pc);
+  const l=document.createElement('link');l.rel='stylesheet';l.crossOrigin='anonymous';l.href=GF_DECO;
   l.onload=l.onerror=()=>ok();document.head.appendChild(l)})))}
 {const fl=$('#fload');let done=false,failed=false;const t0=setTimeout(()=>{if(!done)fl.hidden=false},500);
  document.fonts.addEventListener('loadingerror',()=>{failed=true});
@@ -1611,3 +1614,46 @@ for(const card of $$('.fm')){const f=card.dataset.fmt,d=FMT[f].s[0],n=TPL[f].len
   setCur(0);
 }
 studioIO.observe($('#studio'));
+
+/* =============== OFFLINE & INSTALL (PWA) ===============
+   sw.js keeps the app on the device, so it opens offline and can be installed. It registers after load and after soon(),
+   so it never competes with the first view. A new version waits in the background until someone taps Refresh on the pill
+   (#pwa); nobody is reloaded in the middle of a page. Bump CACHE_VERSION in sw.js on every deploy. */
+const pwa=$('#pwa'),inst=$('#install');
+// a small dismissible note: message, optional action button
+function pill(msg,act,onAct){pwa.innerHTML=`<span class="pm"></span>${act?'<button type="button" class="pa"></button>':''}<button type="button" class="px" aria-label="Dismiss">×</button>`;
+  pwa.querySelector('.pm').textContent=msg;if(act){const b=pwa.querySelector('.pa');b.textContent=act;b.onclick=onAct}
+  pwa.querySelector('.px').onclick=()=>{pwa.hidden=true};pwa.hidden=false}
+let swReload=false;
+function offerUpdate(w){pill('New version available','Refresh',()=>{swReload=true;save();pwa.hidden=true;say('Updating…','busy');w.postMessage('skip-waiting')})}
+async function regSW(){if(!('serviceWorker' in navigator))return;
+  try{const sw=navigator.serviceWorker,reg=await sw.register('sw.js');if(!reg)return;
+    // the first install also takes control (clients.claim), so only reload when someone asked for the new version
+    sw.addEventListener('controllerchange',()=>{if(swReload)location.reload()});
+    const offer=w=>{if(w&&sw.controller)offerUpdate(w)};
+    offer(reg.waiting);
+    reg.addEventListener('updatefound',()=>{const w=reg.installing;if(w)w.addEventListener('statechange',()=>{if(w.state==='installed')offer(w)})});
+    // an installed app can stay open for days: look for a new version whenever it comes back to the front
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})});
+  }catch(e){console.warn('Scraply: offline mode is unavailable here',e)}}
+if(document.readyState==='complete')soon(regSW);else addEventListener('load',()=>soon(regSW),{once:true});
+
+// Install: Chrome, Edge and Android offer beforeinstallprompt; iOS installs from the Share menu, so it gets a hint instead.
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let bip=null;
+const iosTip=()=>pill('To install Scraply: tap Share, then Add to Home Screen.');
+function iosTipOnce(){if(!isIOS||standalone())return;try{if(localStorage.getItem('scraply-ios-tip'))return;localStorage.setItem('scraply-ios-tip','1')}catch(e){return}
+  setTimeout(iosTip,4000)}
+if(isIOS&&!standalone())inst.hidden=false;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;inst.hidden=false});
+addEventListener('appinstalled',()=>{bip=null;inst.hidden=true;pwa.hidden=true;say('Scraply is installed ✓ Open it from your home screen or apps.')});
+inst.addEventListener('click',async()=>{
+  if(!bip){if(isIOS)iosTip();return}
+  const e=bip;bip=null;inst.hidden=true;   // a prompt can only be shown once; the browser offers a new one later
+  try{await e.prompt();const c=await e.userChoice;if(c&&c.outcome==='dismissed')say('No problem. You can install Scraply later from your browser’s menu.')}
+  catch(err){console.error('install prompt',err);say('Couldn’t open the install dialog. Use “Install app” or “Add to Home Screen” in your browser’s menu.','error')}});
+
+// Offline: everything already on the device keeps working; things that need a first download say so where they are used.
+addEventListener('offline',()=>say('You’re offline. Scraply keeps working, and your pages stay saved on this device.'));
+addEventListener('online',()=>say('Back online ✓'));

@@ -20,6 +20,7 @@ A digital scrapbook studio. Pick a format, start from a template and make it you
 - **Editing:** drag, rotate, resize, snap guides, arrow-key nudging, undo, pinch and rotate on touch
 - **Export:** PNG, PDF and all book spreads as one PDF
 - **Share link:** the layout, text and stickers are packed into the URL
+- **Installable app that works offline:** add Scraply to your home screen or dock; after the first visit it opens without internet
 - **Private by design:** no accounts, no cookies, no analytics. Work stays in your browser ([privacy](https://tildeholmqvist.github.io/scraply/privacy.html))
 
 ## Screenshots
@@ -33,6 +34,16 @@ A digital scrapbook studio. Pick a format, start from a template and make it you
 | --- | --- |
 | ![A finished scrapbook spread with photos, stickers and torn paper](screenshots/spread.png) | ![The studio on a phone, with the tab bar at the bottom](screenshots/mobile.png) |
 
+## Install the app
+Scraply is a Progressive Web App: it can be installed like an app, opens in its own window and works offline after the first visit.
+
+- **iPhone and iPad (Safari):** tap **Share**, then **Add to Home Screen**.
+- **Android (Chrome):** tap **Install app** in the page footer, or **⋮ → Install app**.
+- **Mac, Windows, Linux (Chrome or Edge):** click **Install app** in the page footer, or the install icon at the end of the address bar.
+- **Mac (Safari 17+):** **File → Add to Dock**.
+
+Offline, everything you have already used keeps working: the studio, your pages, templates, stickers, and the typefaces, emoji, export tools and cut-out model once they have been loaded. Things that need a first download (the AI cut-out, an emoji you haven't used) say so and work again when you are back online. When a new version is out, a small note offers **Refresh**.
+
 ## How it is built
 Plain HTML, CSS and JavaScript. No framework and no build step: the files in the repository are exactly what GitHub Pages serves.
 
@@ -43,7 +54,11 @@ Plain HTML, CSS and JavaScript. No framework and no build step: the files in the
 | `app.js` | All logic, in sections marked `/* ===== … ===== */`: formats and templates, stickers, papers, rendering, editing, export, share links, cut-out |
 | `privacy.html` | The privacy page |
 | `404.html` | The "page not found" page. Self-contained, because GitHub Pages serves it at any missing path |
-| `assets/` | Favicons and the social sharing image (`og-image.png`, 1200×630) |
+| `manifest.webmanifest` | The app manifest: name, colours and icons, so Scraply can be installed |
+| `sw.js` | The service worker: keeps the app on the device so it opens offline, and caches CDN files after their first use. **Bump `CACHE_VERSION` in it on every deploy** |
+| `assets/` | Favicons, app icons (192, 512 and a maskable 512), self-hosted fonts and the social sharing image (`og-image.png`, 1200×630) |
+| `tools/app-icon.html` | The source of the app icons. Open it with `?size=512` (add `&mask=1` for the maskable one) and screenshot the square |
+| `tools/screenshots.mjs` | Makes the install-dialog screenshots in `assets/screenshots/` (1280×800 desktop, 750×1334 phone). Run `node tools/screenshots.mjs` while `npm start` is running |
 | `tools/og-image.html` | The source of the sharing image. Open it in Chrome at 1200×630 and screenshot it to make a new one |
 | `sitemap.xml`, `robots.txt` | For search engines |
 | `tests/` | Playwright tests, and `serve.js`, a small static server the tests use |
@@ -66,6 +81,8 @@ Nothing is installed to run the site. A few libraries load from public CDNs, at 
 | [Twemoji](https://github.com/jdecked/twemoji) (`@twemoji/svg`) | 15.0.0 | Emoji stickers (graphics CC-BY 4.0) | jsDelivr | Pinned version; each SVG is checked before use* |
 | [Google Fonts](https://fonts.google.com) | – | The decorative typefaces (SIL Open Font License), requested after the first view | Google Fonts | Not possible* |
 | Self-hosted fonts | – | Instrument Sans, Instrument Serif and Courier Prime, and the hero letters' typefaces cut down to S C R A P L Y (SIL Open Font License) | This site (`assets/fonts`) | Same origin |
+
+Once a CDN file has been used, the service worker keeps a copy on the device, so it also works offline. Files at a pinned version are served from that copy; the Google Fonts stylesheet is refreshed in the background.
 
 \* Subresource Integrity only works for files that never change. The cut-out libraries load as ES modules with `import()`, which has no integrity option, and they fetch further files of their own. Google Fonts sends different CSS to different browsers. For these, the version is pinned instead.
 
@@ -97,6 +114,8 @@ What they cover:
 - **Smoke** (`tests/smoke.spec.js`): the page loads without console errors; every format and surface opens; a sticker and an emoji can be added and survive a reload; export gives a real PNG and PDF; friendly messages when the export library can't load, a file isn't an image, storage is full or a share link is broken; meta tags, icons, sitemap, privacy and 404 pages.
 - **Unit** (`tests/unit.spec.js`): pure functions in `app.js`: share link pack/unpack, the clip-path generators (torn, wavy, corners, burst, blob, heart), `mkItem`, `esc`, `emoCode`, that every template only uses things that exist, and that sticker SVG ids never clash.
 - **Template previews** (`tests/previews.spec.js`): the front-page carousels: captions, lazy rendering, hover auto-play that pauses over the controls, arrows, dots and arrow keys, no auto-play on touch or with reduced motion, a real touch swipe, 44px dots, and that a click opens exactly that template.
+- **App and offline** (`tests/pwa.spec.js`): the manifest and its icons, that `sw.js` precaches files that exist (every font included), that it registers only after load, that the page, the studio and the 404 page open offline after the first visit, the "New version available" note, the install button and the one-time iOS tip, and the offline messages.
+- **Start-up** (`tests/startup.spec.js`): the studio is only built when needed, nothing is rasterized at start, and the hero uses only self-hosted typefaces.
 - **Accessibility** (`tests/a11y.spec.js`): axe-core (WCAG 2.1 A/AA) on the page, every tool panel, the export dialog, privacy and 404; keyboard use of dialogs and tabs; visible focus; the skip link; reduced motion.
 
 The tests need an internet connection, because export and emoji load from CDNs.
@@ -107,6 +126,8 @@ The tests need an internet connection, because export and emoji load from CDNs.
 ## Deploy and roll back
 The site is deployed by GitHub Pages from the `main` branch. Every push to `main` goes live within a minute or two.
 
+**Before every deploy, bump `CACHE_VERSION` in `sw.js`** (for example `'v3'` → `'v4'`). Installed apps and returning visitors run from the copy on their device; a changed `sw.js` is how their browser learns there is a new version, and then they see **New version available – Refresh**. Without the bump they keep the old version. On pull requests, CI fails if the app's files changed but `CACHE_VERSION` did not.
+
 If a deploy breaks something, undo the commit that caused it. `git revert` makes a new commit that reverses it, so the history stays intact and nothing is lost:
 
 ```sh
@@ -114,6 +135,8 @@ git log --oneline              # find the bad commit, for example a1b2c3d
 git revert a1b2c3d             # creates a commit that undoes it
 git push                       # GitHub Pages deploys the fixed version
 ```
+
+A revert is a deploy too: bump `CACHE_VERSION` to a new value in the same push (never back to an old one).
 
 To undo several commits, revert them newest first, or revert a range: `git revert --no-edit OLDEST^..NEWEST`. Check the result locally with `npm test` before pushing. Avoid `git reset --hard` plus a force push on `main`: it rewrites history that GitHub Pages and anyone else may already have.
 

@@ -1,0 +1,24 @@
+{
+  "id": "./",
+  "name": "Scraply",
+  "short_name": "Scraply",
+  "description": "Make scrapbook spreads, folded cards, postcards and 9:16 stories from your own photos, with die-cut stickers, torn paper and editorial type.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#ffffff",
+  "background_color": "#ffffff",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": ["photo", "lifestyle", "productivity"],
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "assets/screenshots/studio-wide.png", "sizes": "1280x800", "type": "image/png", "form_factor": "wide", "label": "The studio: a scrapbook spread with photo frames, die-cut stickers and templates" },
+    { "src": "assets/screenshots/studio-mobile.png", "sizes": "750x1334", "type": "image/png", "label": "A 9:16 story on a phone, with balloon letters, heart stickers and a photo frame" }
+  ]
+}

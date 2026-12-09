@@ -18,6 +18,8 @@ export default defineConfig({
     // a trace snapshots the whole DOM on every step, which is slow with this many inline SVGs, so only record one when a test is retried
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
+    // the service worker would cache files between steps of a test and make network checks unreliable; tests/pwa.spec.js turns it on
+    serviceWorkers: 'block',
   },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1400, height: 900 } } },
